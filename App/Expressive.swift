@@ -334,6 +334,8 @@ struct PushRow<Page: View, Label: View>: View {
                     Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(Palette.quietInk.opacity(0.7)).accessibilityHidden(true)
                 }
                 .foregroundStyle(Palette.ink)
+                // As high as the rows of iOS. Without this each would be a little higher, and the settings would no longer fit on a normal iPhone.
+                .padding(.vertical, -2)
                 // The edges of the row belong to it too.
                 .contentShape(Rectangle().inset(by: -14))
             }
