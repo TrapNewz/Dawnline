@@ -87,6 +87,7 @@ struct JourneyScreen: View {
                         .font(.largeTitle.weight(.bold))
                         .foregroundStyle(Palette.ink)
                         .multilineTextAlignment(.center)
+                        .readsOnWallpaper()
                         .accessibilityAddTraits(.isHeader)
                         .id(shown)
                         .transition(.swap(reduceMotion))
@@ -95,6 +96,7 @@ struct JourneyScreen: View {
                     .font(.body)
                     .foregroundStyle(Palette.soft)
                     .contentTransition(.numericText())
+                    .readsOnWallpaper()
                     .accessibilityIdentifier("level")
             }
             if journey.level < Journey.topLevel || looksAt != nil {
@@ -110,6 +112,7 @@ struct JourneyScreen: View {
                     .foregroundStyle(Palette.soft)
                     .padding(.horizontal, 6)
                 }
+                .onWindow()
                 .accessibilityElement(children: .combine)
             } else {
                 // No more levels, but the crystal goes on growing.
@@ -125,6 +128,7 @@ struct JourneyScreen: View {
                     .foregroundStyle(Palette.soft)
                     .padding(.horizontal, 6)
                 }
+                .onWindow()
                 .accessibilityElement(children: .combine)
             }
         }
@@ -187,6 +191,7 @@ struct JourneyScreen: View {
             .padding(.horizontal, -4)
             Text(journey.xp == 0 ? "Finish a task to get your first XP" : "Tap a stage to see it move").font(.subheadline).foregroundStyle(Palette.soft)
         }
+        .onWindow()
         .sensoryFeedback(.selection, trigger: looksAt)
     }
 
@@ -232,6 +237,11 @@ struct JourneyScreen: View {
             looks += 1
         }
     }
+}
+
+private extension View {
+    /// On a wallpaper it lies on a window. On the ground of the other themes it needs none.
+    @ViewBuilder func onWindow() -> some View { if Appearance.shared.isLiving { padding(14).onCard() } else { self } }
 }
 
 extension Stage {

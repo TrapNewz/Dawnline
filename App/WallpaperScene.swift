@@ -7,6 +7,8 @@ struct WallpaperScene: View {
     let seconds: Double
     /// How far the day has begun at the end of the street, from 0 to 1. It follows the time of a running task.
     var dawn = 0.3
+    /// How far down it is moved, in its own points. Above and below it goes on in its darkest colour.
+    var lift = 0.0
 
     /// The pictures were made for this size, and fill every other one.
     static let size = CGSize(width: 440, height: 956)
@@ -16,6 +18,9 @@ struct WallpaperScene: View {
             let scale = max(geo.size.width / Self.size.width, geo.size.height / Self.size.height)
             layers
                 .frame(width: Self.size.width, height: Self.size.height)
+                .offset(y: lift)
+                .background { VStack(spacing: 0) { Color(hex: wallpaper == .street ? 0x07050E : 0x0A0914); Color(hex: 0x0E0A18) } }
+                .clipped()
                 .scaleEffect(scale)
                 .frame(width: geo.size.width, height: geo.size.height)
         }

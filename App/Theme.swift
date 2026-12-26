@@ -85,7 +85,7 @@ extension Tint {
     /// In Ink there are no colours, not even for folders.
     var fill: Color {
         if Appearance.shared.isInk { return Palette.quiet }
-        if Appearance.shared.isLiving { return Color(hex: strong) }
+        if Appearance.shared.isLiving { return solid.opacity(0.24) }
         return switch self {
         case .orange: Palette.dynamic(0xFFE3CB, 0x54321A)
         case .blue: Palette.dynamic(0xDCEBFF, 0x1B3557)
@@ -96,9 +96,11 @@ extension Tint {
         }
     }
 
-    var ink: Color { Appearance.shared.isInk ? Palette.tick : Appearance.shared.isLiving ? Palette.onTick : colour }
+    var ink: Color { Appearance.shared.isInk ? Palette.tick : Appearance.shared.isLiving ? solid : colour }
 
-    /// Solid, for a badge with a dark symbol on it.
+    /// The ground of a badge between living wallpapers, where its symbol is dark.
+    var solid: Color { Color(hex: strong) }
+
     private var strong: UInt32 {
         switch self {
         case .orange: 0xFFB38C
@@ -450,7 +452,7 @@ private struct StatusBarCover: ViewModifier {
                 Color.clear
                     .frame(height: 16)
                     .frame(maxWidth: .infinity)
-                    .background(DawnColors.deepBar.opacity(isDeep ? 0.94 : 0), ignoresSafeAreaEdges: .top)
+                    .background(Appearance.shared.isLiving ? Color(hex: 0x0D0816).opacity(0.62) : DawnColors.deepBar.opacity(isDeep ? 0.94 : 0), ignoresSafeAreaEdges: .top)
                     .background(.ultraThinMaterial, ignoresSafeAreaEdges: .top)
                     .mask {
                         LinearGradient(stops: [.init(color: .black, location: 0.7), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)
@@ -544,8 +546,8 @@ private struct MorphButton<Label: View>: View {
             .frame(maxWidth: .infinity, minHeight: height)
             .foregroundStyle(kind == .main ? Palette.onInk : Palette.toneInk)
             .background {
-                CornerShape(motion.button(corners, height: Double(height), isPressed: isDown))
-                    .fill(kind == .main ? (Appearance.shared.hasStrongButtons ? Palette.tick : Palette.ink) : Palette.tone)
+                let shape = CornerShape(motion.button(corners, height: Double(height), isPressed: isDown))
+                Group { if kind == .tonal, Appearance.shared.isLiving { WindowGlass(shape: shape) } else { shape.fill(kind == .main ? (Appearance.shared.hasStrongButtons ? Palette.tick : Palette.ink) : Palette.tone) } }
                     .padding(.leading, -room.leading)
                     .padding(.trailing, -room.trailing)
             }

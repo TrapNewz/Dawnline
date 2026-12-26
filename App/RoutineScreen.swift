@@ -244,6 +244,7 @@ struct RunTitle: View {
     private var badge: (fill: Color, ink: Color) {
         switch place {
         case .sky: (Palette.ground.opacity(0.6), Palette.ink)
+        case .ahead where Appearance.shared.isLiving: (Palette.tick, Palette.onTick)
         case .ahead: (.white.opacity(scheme == .dark ? 0.12 : 0.7), Palette.ink)
         // Colour comes with the light.
         case .done where scheme == .light: run.isPaused || run.isResting ? (Tint.orange.fill, Tint.orange.ink) : (task.tint.fill, task.tint.ink)
@@ -514,6 +515,7 @@ private struct StartTop: View {
             Text(summary).font(.title3).foregroundStyle(Palette.ink.opacity(0.8)).multilineTextAlignment(.center).contentTransition(.numericText())
             Spacer(minLength: 96)
         }
+        .readsOnWallpaper()
     }
 
     private var title: LocalizedStringKey {

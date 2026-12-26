@@ -334,7 +334,7 @@ private struct QuickRow: View {
             .padding(.trailing, 4)
             .padding(.vertical, 9)
             // Its buttons come out from behind this.
-            .background(Palette.card(Palette.tile, on: ground))
+            .coversRows(on: ground)
             .zIndex(1)
             if isOpen { QuickChoices(task: task, isOver: isOver).transition(.unfold(0, reduceMotion: reduceMotion)) }
         }

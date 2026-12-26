@@ -48,7 +48,9 @@ struct Badge: View {
     }
 
     private var coloured: some View {
-        Image(systemName: symbol)
+        // Between living wallpapers it is solid, and its symbol dark.
+        let tint = Appearance.shared.isLiving ? Tint.allCases.first { $0.fill == self.fill } : nil, fill = tint?.solid ?? self.fill, ink = tint == nil ? self.ink : Palette.onTick
+        return Image(systemName: symbol)
             .font(.system(size: size * 0.42, weight: .medium))
             .foregroundStyle(ink)
             .contentTransition(.symbolEffect(.replace))
@@ -87,7 +89,7 @@ extension View {
     }
 
     func sectionTitle() -> some View {
-        font(.title3.weight(.semibold)).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+        font(.title3.weight(.semibold)).foregroundStyle(Palette.ink).readsOnWallpaper().accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -147,7 +149,7 @@ struct BoxTick: View {
             box.strokeBorder(on ? tint.ink : Palette.quietInk.opacity(Appearance.shared.isInk ? 1 : 0.6), lineWidth: Appearance.shared.isInk ? 1.5 : 2)
             box.fill(tint.ink).scaleEffect(on ? 1 : 0.2).opacity(on ? 1 : 0)
             if Appearance.shared.motion.isExpressive { Sparks(on: on, colour: tint.ink) }
-            Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Appearance.shared.isInk ? Palette.onTick : tint.fill).opacity(on ? 1 : 0)
+            Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Appearance.shared.hasStrongButtons ? Palette.onTick : tint.fill).opacity(on ? 1 : 0)
         }
         .frame(width: 24, height: 24)
         .animation(.move(0.35, bounce: 0.4), value: on)

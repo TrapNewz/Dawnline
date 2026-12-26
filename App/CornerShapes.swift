@@ -116,7 +116,7 @@ private struct Tile: ViewModifier {
                 if ground != .wallpaper { shape.fill(Palette.card(isInside && isLifted ? Palette.quiet : fill, on: ground)) }
                 else if isLifted { shape.fill(Palette.sheet) }
                 // Glass on glass would be darker than the rest.
-                else if !isInside, !(liesInRows && corners.joinsRows) { WindowGlass(shape: shape) }
+                else if !isInside, !(liesInRows && corners.joinsRows) { WindowGlass(shape: shape, hasRim: count == 1 || !corners.joinsRows) }
             }
             // The lines of that look have cards that are barely lighter than the page, so each has a rim.
             .overlay { if isInk, !corners.joinsRows, !isInside { CornerShape(isAlone ? corners.card() : corners.card(index, of: count)).strokeBorder(Palette.hairline, lineWidth: 1).allowsHitTesting(false).accessibilityHidden(true) } }

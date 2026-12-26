@@ -22,12 +22,14 @@ struct WindowGlass: View {
     let shape: CornerShape
     /// For something that lies on a window itself.
     var isInside = false
+    /// Rows that lie close together have no rim, or there would be two lines between them.
+    var hasRim = true
 
     var body: some View {
         if isInside { shape.fill(Color.white.opacity(0.09)) } else {
             shape.fill(.ultraThinMaterial)
                 .overlay { shape.fill(Color(hex: 0x140D21).opacity(0.42)) }
-                .overlay { shape.strokeBorder(Color.white.opacity(0.13), lineWidth: 1) }
+                .overlay { shape.strokeBorder(Color.white.opacity(hasRim ? 0.13 : 0), lineWidth: 1) }
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
@@ -41,6 +43,14 @@ extension View {
     }
 }
 
+extension View {
+    /// Words that lie on the wallpaper itself get a soft shadow, so that they can be read on every one of them.
+    func readsOnWallpaper() -> some View { shadow(color: Color(hex: 0x080410).opacity(Appearance.shared.isLiving ? 0.7 : 0), radius: 7) }
+
+    /// The top of a card that opens. What comes out from behind it must not be seen through it, but on a window it already has the glass.
+    @ViewBuilder func coversRows(on ground: CardGround) -> some View { if ground == .wallpaper { self } else { background(Palette.card(Palette.tile, on: ground)) } }
+}
+
 // MARK: The wallpaper behind all tabs
 
 /// Shows the wallpaper of the tab that is open. When another one comes, by the clock or with a tap on a tab, it spreads from the tab bar over the old one.
@@ -48,6 +58,7 @@ struct WallpaperBackdrop: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown: Wallpaper?
+    @State private var lift = 0.0
     @State private var coming: Coming?
 
     private struct Coming: Equatable {
@@ -55,10 +66,21 @@ struct WallpaperBackdrop: View {
         let start: Date
         /// The tab it comes from, or nil for the plus.
         let tab: Int?
+        let lift: Double
     }
 
     private var isCalm: Bool { reduceMotion || TestSupport.isCalm }
     private func now(at date: Date) -> Wallpaper { Wallpaper.at(date, tab: model.page.rawValue) }
+
+    /// How far down it stands on this page, so that the moon or the planet is where there is room for it. The street reaches everywhere.
+    private func place(of wallpaper: Wallpaper) -> Double {
+        switch model.page {
+        case .routine: wallpaper == .street ? 0 : model.isRunning ? 92 : -40
+        case .todo: -196
+        case .quick: -150
+        case .journey: -96
+        }
+    }
 
     var body: some View {
         let isStill = isCalm || ProcessInfo.processInfo.isLowPowerModeEnabled && coming == nil
@@ -66,7 +88,7 @@ struct WallpaperBackdrop: View {
             TimelineView(.animation(minimumInterval: coming == nil ? 1.0 / 30 : nil, paused: isStill)) { time in
                 let seconds = isStill ? 2 : time.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 72_000)
                 ZStack {
-                    WallpaperScene(wallpaper: shown ?? now(at: .now), seconds: seconds, dawn: dawn(at: time.date))
+                    WallpaperScene(wallpaper: shown ?? now(at: .now), seconds: seconds, dawn: dawn(at: time.date), lift: lift)
                     if let coming { drop(coming, at: time.date, seconds: seconds, size: geo.size) }
                 }
             }
@@ -77,6 +99,7 @@ struct WallpaperBackdrop: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .onAppear { show(now(at: .now), animated: false) }
+        .onChange(of: model.isRunning) { withAnimation(isCalm ? nil : .smooth(duration: 1)) { lift = place(of: coming?.wallpaper ?? shown ?? now(at: .now)) } }
         .onChange(of: model.page) { turn(to: now(at: .now), from: model.page.rawValue) }
         .task {
             while !Task.isCancelled {
@@ -88,7 +111,7 @@ struct WallpaperBackdrop: View {
         .task(id: coming) {
             guard let coming else { return }
             try? await Task.sleep(for: .seconds(Wallpaper.spread))
-            if !Task.isCancelled { (shown, self.coming) = (coming.wallpaper, nil) }
+            if !Task.isCancelled { (shown, lift, self.coming) = (coming.wallpaper, coming.lift, nil) }
         }
     }
 
@@ -102,13 +125,13 @@ struct WallpaperBackdrop: View {
         guard new != (coming?.wallpaper ?? shown) else { return }
         guard !isCalm else { return withAnimation(.smooth(duration: 0.4)) { show(new, animated: true) } }
         // One that is still on its way is taken as there.
-        if let coming { shown = coming.wallpaper }
-        coming = Coming(wallpaper: new, start: .now, tab: tab)
+        if let coming { (shown, lift) = (coming.wallpaper, coming.lift) }
+        coming = Coming(wallpaper: new, start: .now, tab: tab, lift: place(of: new))
         withAnimation(.smooth(duration: 1.1)) { Appearance.shared.colour(new.accent) }
     }
 
     private func show(_ new: Wallpaper, animated: Bool) {
-        (shown, coming) = (new, nil)
+        (shown, coming, lift) = (new, nil, place(of: new))
         Appearance.shared.colour(new.accent)
     }
 
@@ -117,7 +140,7 @@ struct WallpaperBackdrop: View {
         let from = Spot(coming.tab.map { width * (0.13 + 0.19 * Double($0)) } ?? width * 0.87, height - 75), edge = DropEdge(drop: WallpaperDrop(from: from, width: width, height: height), part: part, seconds: seconds)
         let light = Color(hex: coming.wallpaper.accent)
         return ZStack {
-            WallpaperScene(wallpaper: coming.wallpaper, seconds: seconds, dawn: dawn(at: date)).scaleEffect(1.1 - 0.1 * part).clipShape(edge)
+            WallpaperScene(wallpaper: coming.wallpaper, seconds: seconds, dawn: dawn(at: date), lift: coming.lift).scaleEffect(1.1 - 0.1 * part).clipShape(edge)
             edge.stroke(light, lineWidth: 2).shadow(color: light, radius: 9).opacity(min(1, time * 8) * min(1, (1 - time) * 2.6))
         }
     }
