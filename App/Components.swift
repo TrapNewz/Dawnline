@@ -65,7 +65,7 @@ struct Badge: View {
     @ViewBuilder private func round(_ fill: Color) -> some View {
         if !Appearance.shared.motion.isExpressive { ScallopShape(amount: scalloped ? 1 : 0).fill(fill) }
         else if scalloped, size >= 60 { LivingBlob(fill: fill) }
-        else { BlobShape(step: isPressed ? 1 : 0, forms: [scalloped ? .cookie : .circle, .flower]).fill(fill) }
+        else { BlobShape(step: isPressed ? 1 : 0, forms: [scalloped ? .cookie : .circle, .flower]).fill(fill).scaleEffect(isPressed ? 1.16 : 1) }
     }
 }
 
