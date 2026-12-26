@@ -108,7 +108,8 @@ private struct PageOrigin: ViewModifier {
             if let space {
                 // Not quite clear: iOS doesn't find an empty view, and lets the page grow out of the middle of the screen.
                 // In the colour of the page, so that nothing of it shows.
-                let radius = radius ?? CGFloat(corners.card().radiusBehind), fill = Palette.card(fill, on: ground)
+                // Behind glass every colour would be seen.
+                let radius = radius ?? CGFloat(corners.card().radiusBehind), fill = ground == .wallpaper ? Palette.page.opacity(0.01) : Palette.card(fill, on: ground)
                 Palette.page.opacity(0.01).matchedTransitionSource(id: id, in: space) { $0.background(fill).clipShape(.rect(cornerRadius: radius)) }
             }
         }

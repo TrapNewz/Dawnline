@@ -243,8 +243,8 @@ struct RunTitle: View {
 
     private var badge: (fill: Color, ink: Color) {
         switch place {
+        case .sky where Appearance.shared.isLiving, .ahead where Appearance.shared.isLiving: (Palette.tick, Palette.onTick)
         case .sky: (Palette.ground.opacity(0.6), Palette.ink)
-        case .ahead where Appearance.shared.isLiving: (Palette.tick, Palette.onTick)
         case .ahead: (.white.opacity(scheme == .dark ? 0.12 : 0.7), Palette.ink)
         // Colour comes with the light.
         case .done where scheme == .light: run.isPaused || run.isResting ? (Tint.orange.fill, Tint.orange.ink) : (task.tint.fill, task.tint.ink)
@@ -423,7 +423,7 @@ private struct DoneBadge: View {
 
     var body: some View {
         let isSet = isHere || reduceMotion
-        Badge(symbol: "checkmark", size: 64, scalloped: isSet, fill: Palette.ground.opacity(0.6), ink: Palette.ink)
+        Badge(symbol: "checkmark", size: 64, scalloped: isSet, fill: Appearance.shared.isLiving ? Palette.tick : Palette.ground.opacity(0.6), ink: Appearance.shared.isLiving ? Palette.onTick : Palette.ink)
             .rotationEffect(.degrees(isSet || awaitsSun ? 0 : -80))
             .scaleEffect(isSet ? 1 : 0.5)
             .opacity(isSet || !awaitsSun ? 1 : 0)
@@ -504,7 +504,7 @@ private struct StartTop: View {
             }
             Spacer(minLength: 40)
             if result != nil {
-                Badge(symbol: "checkmark", size: 64, scalloped: true, fill: Palette.ground.opacity(0.6), ink: Palette.ink).padding(.bottom, 4).transition(.pop(reduceMotion))
+                Badge(symbol: "checkmark", size: 64, scalloped: true, fill: Appearance.shared.isLiving ? Palette.tick : Palette.ground.opacity(0.6), ink: Appearance.shared.isLiving ? Palette.onTick : Palette.ink).padding(.bottom, 4).transition(.pop(reduceMotion))
             }
             Text(title)
                 .multilineTextAlignment(.center)

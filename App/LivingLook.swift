@@ -45,7 +45,10 @@ extension View {
 
 extension View {
     /// Words that lie on the wallpaper itself get a soft shadow, so that they can be read on every one of them.
-    func readsOnWallpaper() -> some View { shadow(color: Color(hex: 0x080410).opacity(Appearance.shared.isLiving ? 0.7 : 0), radius: 7) }
+    func readsOnWallpaper() -> some View {
+        let isLiving = Appearance.shared.isLiving, dark = Color(hex: 0x080410)
+        return shadow(color: dark.opacity(isLiving ? 0.8 : 0), radius: 2).shadow(color: dark.opacity(isLiving ? 0.7 : 0), radius: 9)
+    }
 
     /// The top of a card that opens. What comes out from behind it must not be seen through it, but on a window it already has the glass.
     @ViewBuilder func coversRows(on ground: CardGround) -> some View { if ground == .wallpaper { self } else { background(Palette.card(Palette.tile, on: ground)) } }
@@ -75,7 +78,10 @@ struct WallpaperBackdrop: View {
     /// How far down it stands on this page, so that the moon or the planet is where there is room for it. The street reaches everywhere.
     private func place(of wallpaper: Wallpaper) -> Double {
         switch model.page {
-        case .routine: wallpaper == .street ? 0 : model.isRunning ? 92 : -40
+        case .routine where wallpaper == .street: 0
+        case .routine where model.isRunning: 92
+        // Between the words and Start. After a routine the words need more room.
+        case .routine: model.routineResult != nil ? 14 : wallpaper == .lake ? -100 : wallpaper == .planet ? -72 : -40
         case .todo: -196
         case .quick: -150
         case .journey: -96
@@ -94,12 +100,14 @@ struct WallpaperBackdrop: View {
             }
             // Words at the top stay easy to read, whatever is behind them.
             .overlay(alignment: .top) { LinearGradient(colors: [.black.opacity(0.42), .black.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 300) }
+            // Behind cards and titles it steps back a little. A running task has it for itself.
+            .overlay { Color(hex: 0x0A0612).opacity(model.page == .routine && model.isRunning ? 0 : 0.26).animation(.smooth(duration: 0.8), value: model.isRunning) }
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .onAppear { show(now(at: .now), animated: false) }
-        .onChange(of: model.isRunning) { withAnimation(isCalm ? nil : .smooth(duration: 1)) { lift = place(of: coming?.wallpaper ?? shown ?? now(at: .now)) } }
+        .onChange(of: [model.isRunning, model.routineResult != nil]) { withAnimation(isCalm ? nil : .smooth(duration: 1)) { lift = place(of: coming?.wallpaper ?? shown ?? now(at: .now)) } }
         .onChange(of: model.page) { turn(to: now(at: .now), from: model.page.rawValue) }
         .task {
             while !Task.isCancelled {

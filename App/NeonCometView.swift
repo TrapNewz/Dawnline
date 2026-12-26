@@ -246,7 +246,7 @@ struct NeonTabMark: View {
                     RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Palette.tick)
                         .frame(width: max(0, width * open), height: max(0, Double(geo.size.height) * min(1, open)))
                         .position(x: gone >= TabHop.lands ? end : start, y: middle)
-                    if gone < TabHop.lands + 0.5 { Canvas { context, _ in flight(context, TabHop(from: start, to: end), gone, middle + 160) }.frame(height: 320).allowsHitTesting(false) }
+                    if gone < TabHop.lands + 0.5 { Canvas { context, _ in flight(context, TabHop(from: start, to: end), gone) }.frame(width: geo.size.width, height: 320).position(x: geo.size.width / 2, y: middle).allowsHitTesting(false) }
                 }
             }
         }
@@ -264,7 +264,7 @@ struct NeonTabMark: View {
 
     private static func opening(_ time: Double) -> Double { 1 - exp(-15 * time) * (cos(20 * time) + 0.75 * sin(20 * time)) }
 
-    private func flight(_ context: GraphicsContext, _ hop: TabHop, _ gone: Double, _ middle: Double) {
+    private func flight(_ context: GraphicsContext, _ hop: TabHop, _ gone: Double) {
         let comet = NeonComet(.comet), part = gone / TabHop.lands, high = 160.0
         func spot(_ part: Double) -> CGPoint { let spot = hop.spot(at: part); return CGPoint(x: spot.x, y: high + spot.y) }
         if part < 1 {
