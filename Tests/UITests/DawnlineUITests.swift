@@ -695,7 +695,7 @@ final class DawnlineUITests: XCTestCase {
         app.buttons["addButton"].tap()
         XCTAssertTrue(app.buttons["save"].waitForExistence(timeout: 5))
         shot("WA new quick task")
-        launch("-living", "-ended")
+        launch("-living", "-done")
         shot("WB after the routine")
     }
 
