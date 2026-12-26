@@ -74,6 +74,8 @@ public struct AppData: Codable, Equatable, Sendable {
     public var todoView = TodoView()
     /// How cards and buttons are shaped.
     public var corners = CornerStyle.smooth
+    /// How everything moves.
+    public var motion = MotionStyle.original
     /// How it shows what is done and what lies ahead.
     public var look = Look.dawn
     public var inkTone = InkTone.white
@@ -153,6 +155,7 @@ public struct AppData: Codable, Equatable, Sendable {
         live = try values.decodeIfPresent(LiveSettings.self, forKey: .live) ?? LiveSettings()
         // A style that only a later version knows must not make the whole file unreadable.
         corners = try values.decodeIfPresent(String.self, forKey: .corners).flatMap(CornerStyle.init) ?? .smooth
+        motion = try values.decodeIfPresent(String.self, forKey: .motion).flatMap(MotionStyle.init) ?? .original
         look = try values.decodeIfPresent(String.self, forKey: .look).flatMap(Look.init) ?? .dawn
         inkTone = try values.decodeIfPresent(String.self, forKey: .inkTone).flatMap(InkTone.init) ?? .white
         linesAtNight = try values.decodeIfPresent(Bool.self, forKey: .linesAtNight) ?? false

@@ -125,13 +125,14 @@ struct BottomBar: View {
     }
 
     private var plus: some View {
-        let adds = adds, shape = CornerShape(corners.square(62))
+        let adds = adds
         return Button { model.sheet = adds.sheet } label: {
             Image(systemName: "plus")
                 .font(.system(size: isInk ? 26 : 24, weight: isInk ? .regular : .semibold))
                 .foregroundStyle(Palette.addInk)
+                .leaps()
                 .frame(width: 62, height: 62)
-                .background(Palette.add, in: shape)
+                .background { PlusGround() }
                 .shadow(color: Palette.line.opacity(isInk ? 0 : 0.28), radius: 12, y: 6)
                 // A tap on a corner would otherwise reach what scrolls behind it.
                 .contentShape(.rect)
@@ -162,6 +163,8 @@ struct BottomBar: View {
                 }
             }
             .foregroundStyle(isInk ? (on ? Palette.tick : Palette.quietInk) : isLit ? stage.tabInk(crystal) : Palette.ink)
+            .leaps()
+            .hopsWhenChosen(on)
             .offset(y: jump.lift(of: page.rawValue))
             .frame(maxWidth: 70, minHeight: 52, maxHeight: 52)
             .background { if isCalm, !isInk { Capsule().fill(stage.tabFill(crystal)).opacity(on ? 1 : 0) } }
@@ -209,11 +212,19 @@ struct BottomBar: View {
             .task(id: gain) {
                 guard let gain else { return }
                 try? await Task.sleep(for: .seconds(gain.isLevel ? 2.6 : 1.5))
-                if !Task.isCancelled { withAnimation(.smooth(duration: 0.4)) { self.gain = nil } }
+                if !Task.isCancelled { withAnimation(.move(0.4)) { self.gain = nil } }
             }
     }
 
-    private func show(_ new: Gain) { withAnimation(.spring(duration: 0.45, bounce: 0.4)) { gain = new } }
+    private func show(_ new: Gain) { withAnimation(.move(0.45, bounce: 0.4)) { gain = new } }
+}
+
+/// Behind the plus. In the expressive style it changes its corners under the finger.
+private struct PlusGround: View {
+    @Environment(\.corners) private var corners
+    @Environment(\.isPressed) private var isPressed
+
+    var body: some View { CornerShape(Appearance.shared.motion.button(corners.square(62), side: 62, isPressed: isPressed)).fill(Palette.add) }
 }
 
 /// Glass behind the tabs. In Ink they stand on the page itself.

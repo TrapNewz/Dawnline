@@ -70,7 +70,7 @@ struct QuestionLayer: View {
                     page(question, button: question.button.offsetBy(dx: -origin.x, dy: -origin.y), size: geo.size)
                 }
             }
-            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.32, bounce: 0.22), value: question?.id)
+            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .move(0.32, bounce: 0.22), value: question?.id)
         }
         .ignoresSafeArea()
     }

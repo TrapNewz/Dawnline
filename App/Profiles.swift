@@ -8,7 +8,7 @@ struct ProfileMenu: View {
     var body: some View {
         let current = model.todaysProfile
         Menu {
-            Picker("Profile", selection: Binding(get: { current.id }, set: { id in withAnimation(.smooth) { model.useProfile(id) } })) {
+            Picker("Profile", selection: Binding(get: { current.id }, set: { id in withAnimation(.move()) { model.useProfile(id) } })) {
                 ForEach(model.data.allProfiles) { Label($0.name, systemImage: $0.symbol).tag($0.id) }
             }
             Button("Edit profiles", systemImage: "slider.horizontal.3") { model.sheet = .profiles }
@@ -74,8 +74,8 @@ struct ProfileList: View {
                 }
             }
         }
-        .animation(.smooth, value: model.data.allProfiles)
-        .animation(.smooth, value: planned.map(\.day))
+        .animation(.move(), value: model.data.allProfiles)
+        .animation(.move(), value: planned.map(\.day))
         .navigationTitle("Profiles")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editing) { ProfileEditor(profile: $0) }
@@ -198,7 +198,7 @@ struct ProfileEditor: View {
                 .font(.subheadline)
                 .foregroundStyle(Palette.soft)
                 .contentTransition(.opacity)
-                .animation(.smooth(duration: 0.3), value: weekdays.isEmpty)
+                .animation(.move(0.3), value: weekdays.isEmpty)
                 .padding(.horizontal, 18)
         }
     }
@@ -206,7 +206,7 @@ struct ProfileEditor: View {
     private var startTime: some View {
         VStack(alignment: .leading, spacing: 10) {
             Rows {
-                Toggle("Its own start time", isOn: $hasOwnTime.animation(.smooth))
+                Toggle("Its own start time", isOn: $hasOwnTime.animation(.move()))
                     .padding(.horizontal, 18)
                     .frame(minHeight: 56)
                     .tile(0, of: hasOwnTime ? 2 : 1)
@@ -320,7 +320,7 @@ struct WeekdayPicker: View {
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .padding(10)
         .tile()
-        .animation(.spring(duration: 0.35, bounce: 0.3), value: weekdays)
+        .animation(.move(0.35, bounce: 0.3), value: weekdays)
         .sensoryFeedback(.selection, trigger: weekdays)
     }
 }

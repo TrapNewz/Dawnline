@@ -514,3 +514,8 @@ public struct EllipticalGradient: ShapeStyle, View { public init(stops: [Gradien
 public struct ToggleStyleConfiguration { public struct Label: View { public var body: Never { fatalError() } }; public let label = Label(); @Binding public var isOn: Bool }
 @MainActor @preconcurrency public protocol ToggleStyle { associatedtype Body: View; @ViewBuilder @MainActor @preconcurrency func makeBody(configuration: Configuration) -> Body; typealias Configuration = ToggleStyleConfiguration }
 extension View { public func toggleStyle<S: ToggleStyle>(_ s: S) -> some View { AnyV() }; public func accessibilityRepresentation<V: View>(@ViewBuilder representation: () -> V) -> some View { AnyV() } }
+public struct PhaseAnimator<P: Equatable, C: View>: View { public init<S: Sequence>(_ p: S, @ViewBuilder content: @escaping (P) -> C, animation: @escaping (P) -> Animation? = { _ in nil }) where S.Element == P {}; public var body: Never { fatalError() } }
+extension Rectangle: InsettableShape { nonisolated public func inset(by amount: CGFloat) -> Rectangle { self } }
+extension Toggle where L == AnyV { public init(_ c: ToggleStyleConfiguration) {} }
+public struct SwitchToggleStyle: ToggleStyle { public func makeBody(configuration: Configuration) -> some View { AnyV() } }
+extension ToggleStyle where Self == SwitchToggleStyle { public static var `switch`: SwitchToggleStyle { .init() } }

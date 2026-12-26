@@ -53,7 +53,7 @@ struct ThemePage: View {
 
     private func choose(_ look: Look) {
         guard look != model.data.look else { return }
-        guard !reduceMotion, !TestSupport.isCalm, let spot = spots[look] else { return withAnimation(.smooth(duration: 0.3)) { model.change { $0.look = look } } }
+        guard !reduceMotion, !TestSupport.isCalm, let spot = spots[look] else { return withAnimation(.move(0.3)) { model.change { $0.look = look } } }
         ThemeDrop.spread(from: spot, line: look == .ink ? model.data.inkTone.shine : nil) { model.change { $0.look = look } }
     }
 
@@ -74,7 +74,7 @@ struct ThemePage: View {
     /// At night it can be seen at once, and spreads from the picture of the theme that comes.
     private func turn(_ isOn: Bool) {
         let look: Look = isOn ? .ink : .dawn
-        guard model.isDark, !model.isRunning, !reduceMotion, !TestSupport.isCalm, let spot = spots[look] else { return withAnimation(.smooth(duration: 0.3)) { model.change { $0.linesAtNight = isOn } } }
+        guard model.isDark, !model.isRunning, !reduceMotion, !TestSupport.isCalm, let spot = spots[look] else { return withAnimation(.move(0.3)) { model.change { $0.linesAtNight = isOn } } }
         ThemeDrop.spread(from: spot, line: isOn ? model.data.inkTone.shine : nil) { model.change { $0.linesAtNight = isOn } }
     }
 
@@ -111,7 +111,7 @@ struct ThemePage: View {
 
     private func choose(_ tone: InkTone) {
         guard tone != model.data.inkTone else { return }
-        guard !reduceMotion, !TestSupport.isCalm, let spot = toneSpots[tone] else { return withAnimation(.smooth(duration: 0.3)) { model.change { $0.inkTone = tone } } }
+        guard !reduceMotion, !TestSupport.isCalm, let spot = toneSpots[tone] else { return withAnimation(.move(0.3)) { model.change { $0.inkTone = tone } } }
         ThemeDrop.spread(from: spot, line: tone.shine) { model.change { $0.inkTone = tone } }
     }
 }
