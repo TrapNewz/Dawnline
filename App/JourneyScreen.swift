@@ -53,15 +53,18 @@ struct JourneyScreen: View {
             .background(alignment: .top) {
                 ZStack(alignment: .top) {
                     // Starts anew for every stage, so each one comes flying in. The new sky lies under the old one, which fades away.
-                    Group {
-                        if Appearance.shared.isInk { InkComet(stage: shown, isCalm: reduceMotion || TestSupport.isCalm) } else {
-                            CometSky(stage: shown, journey: journey, isCalm: reduceMotion || TestSupport.isCalm, day: isDay ? DawnColors.cometDay(model.sky.phase, isSoft: isSoft) : nil)
+                    // This one stays, and only changes its stage: the old comet races off by itself.
+                    if Appearance.shared.isLiving { NeonSky(stage: shown, isCalm: reduceMotion || TestSupport.isCalm).frame(height: CometScene.height * scale + 90) } else {
+                        Group {
+                            if Appearance.shared.isInk { InkComet(stage: shown, isCalm: reduceMotion || TestSupport.isCalm) } else {
+                                CometSky(stage: shown, journey: journey, isCalm: reduceMotion || TestSupport.isCalm, day: isDay ? DawnColors.cometDay(model.sky.phase, isSoft: isSoft) : nil)
+                            }
                         }
+                            .frame(height: CometScene.height * scale)
+                            .id(looks)
+                            .zIndex(Double(-looks))
+                            .transition(.asymmetric(insertion: .identity, removal: .opacity))
                     }
-                        .frame(height: CometScene.height * scale)
-                        .id(looks)
-                        .zIndex(Double(-looks))
-                        .transition(.asymmetric(insertion: .identity, removal: .opacity))
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
                 .background(Appearance.shared.isLiving ? .clear : ground)
@@ -168,8 +171,8 @@ struct JourneyScreen: View {
                 ForEach(Stage.allCases, id: \.self) { stage in
                     let isReached = stage <= journey.stage
                     Button { look(at: stage) } label: {
-                        Group { if Appearance.shared.isInk { InkStage(stage: stage) } else { StagePicture(stage: stage) } }
-                            .opacity(isReached ? 1 : 0.45)
+                        Group { if Appearance.shared.isInk { InkStage(stage: stage) } else if Appearance.shared.isLiving { NeonSign(stage: stage, isReached: isReached || stage == shown) } else { StagePicture(stage: stage) } }
+                            .opacity(isReached || Appearance.shared.isLiving ? 1 : 0.45)
                             .padding(4)
                             .overlay { Circle().strokeBorder(Palette.line, lineWidth: 2.6).opacity(stage == shown ? 1 : 0) }
                             .frame(maxWidth: .infinity, minHeight: 48)
@@ -300,7 +303,7 @@ struct CometSky: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 60, paused: isCalm)) { time in
-            MarkCanvas(marks: isCalm ? flight.still(isDay: day != nil) : flight.marks(at: time.date, isDay: day != nil), width: CometScene.width, sky: Appearance.shared.isLiving ? nil : stage, day: day)
+            MarkCanvas(marks: isCalm ? flight.still(isDay: day != nil) : flight.marks(at: time.date, isDay: day != nil), width: CometScene.width, sky: stage, day: day)
         }
         .accessibilityHidden(true)
     }
