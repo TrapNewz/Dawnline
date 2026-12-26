@@ -25,6 +25,7 @@ An iPhone app that walks you through your morning one task at a time, with a to-
 - **Themes:** Original, whose sky follows the real sun, Horizon with a sun that crosses the sky, and Lines, always dark, in which the time of a task rises as fine white or golden lines.
 - **App icons:** the sun behind a line of frosted glass, and twenty-one others to choose from.
 - **Corners:** six styles for every card, row and button, from smooth like the iPhone to cut.
+- **Animations:** Original, soft and calm, Expressive with springs, changing shapes and waves, or Snappy. Each goes with every theme.
 
 Built for iOS 27. No account and no servers: what you write stays on the phone, and in Apple's Calendar, Reminders or your Obsidian vault if you connect them.
 

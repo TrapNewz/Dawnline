@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.2.0
+
+- Animations: choose how everything moves under Settings > Animations. It works with every theme and every corner style, and each choice shows itself in a small picture.
+- Expressive, a new kind of animation: buttons get wider and change their corners under your finger while the ones beside them make room, symbols jump and change their shape, a tick throws sparks, time runs as a wave, and the parts of a page come springing in one after the other. The rows and switches in Settings move too.
+- Snappy, for those who like it quick: the same ways in about half the time, and nothing bounces.
+- Original is what you know, and stays as it is until you choose another one.
+- "Editing tasks" is under Settings > Routine now.
+
 ## 3.1.0
 
 - Several routines a day: one for the morning, one for the gym, one for the evening, or whatever your day needs. Each has its own tasks, icon and start time. Add another one below your tasks.
