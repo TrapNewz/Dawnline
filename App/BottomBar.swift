@@ -99,6 +99,7 @@ struct BottomBar: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { tabsWidth = $0 }
             .overlay { if isInk { InkDot(tabs: places.tabs, tab: model.page.rawValue, isCalm: isCalm) } }
             .modifier(BarGround(isInk: isInk))
+            .overlay { if isLiving, !isCalm { NeonTabFlight(tabs: places.tabs, tab: model.page.rawValue) } }
             .offset(y: jump.barLift)
             // Four tabs, the bin and the plus have to fit on the smallest iPhone.
             .layoutPriority(1)
