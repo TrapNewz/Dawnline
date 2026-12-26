@@ -188,8 +188,8 @@ struct ObsidianPage: View {
         PlainForm {
             if let link = model.data.vault { connected(link) } else { start }
         }
-        .animation(.smooth, value: model.data.vault?.id)
-        .animation(.smooth, value: model.vaultProblem)
+        .animation(.move(), value: model.data.vault?.id)
+        .animation(.move(), value: model.vaultProblem)
         .navigationTitle("Obsidian")
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.folder]) { result in

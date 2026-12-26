@@ -25,7 +25,7 @@ struct QuickScreen: View {
                 }
                 .padding(.trailing, 4)
                 .padding(.top, 8)
-                QuickStarter()
+                QuickStarter().arrives(0)
                 // Without them nobody hears when the time is up.
                 if model.notificationsBlocked {
                     HintCard(title: "Turn on notifications", text: "They are off, so the end of a task can't reach you", fill: Palette.tile) {
@@ -40,6 +40,7 @@ struct QuickScreen: View {
                             Group { if Appearance.shared.isInk { InkQuickRow(task: task) } else { QuickRow(task: task) } }.transition(.settle(reduceMotion))
                         }
                     }
+                    .arrives(1)
                     .transition(.settle(reduceMotion))
                 }
             }
@@ -102,7 +103,7 @@ private struct InkQuickRow: View {
                     .buttonStyle(.press(0.8))
                     .accessibilityLabel("Mark \(task.name) done")
                 Button {
-                    withAnimation(.spring(duration: 0.45, bounce: 0.18)) { model.openQuick = model.openQuick == task.id ? nil : task.id }
+                    withAnimation(.move(0.45, bounce: 0.18)) { model.openQuick = model.openQuick == task.id ? nil : task.id }
                 } label: {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 1) {
@@ -131,7 +132,7 @@ private struct InkQuickRow: View {
             if isOpen { QuickChoices(task: task, isOver: isOver).transition(.unfold(0, reduceMotion: reduceMotion)) }
             line(isDone ? 0 : task.part(at: now), isDone: isDone)
         }
-        .animation(.spring(duration: 0.45, bounce: 0.18), value: isOver)
+        .animation(.move(0.45, bounce: 0.18), value: isOver)
         .sensoryFeedback(.warning, trigger: isOver) { _, over in over }
         .sensoryFeedback(.success, trigger: isDone) { _, done in done }
     }
@@ -186,7 +187,7 @@ private struct QuickChoices: View {
 
     @ViewBuilder private var choices: some View {
         ForEach([1, 5], id: \.self) { minutes in
-            Button { withAnimation(.spring(duration: 0.45, bounce: 0.18)) { model.extendQuick(task.id, byMinutes: minutes) } } label: { CardChip(title: "\(minutes) min", symbol: "plus") }
+            Button { withAnimation(.move(0.45, bounce: 0.18)) { model.extendQuick(task.id, byMinutes: minutes) } } label: { CardChip(title: "\(minutes) min", symbol: "plus") }
                 .buttonStyle(.press(0.95))
                 .accessibilityLabel(minutes == 1 ? "One more minute" : "\(minutes) more minutes")
                 .accessibilityIdentifier("more \(minutes) \(task.name)")
@@ -221,7 +222,7 @@ private struct QuickStarter: View {
                 .focused($isTyping)
                 .submitLabel(.done)
                 .frame(minHeight: 44)
-                .overlay(alignment: .bottom) { Palette.ink.frame(height: 1.2).opacity(isTyping || !name.isEmpty ? 1 : 0.32).animation(.smooth(duration: 0.25), value: isTyping) }
+                .overlay(alignment: .bottom) { Palette.ink.frame(height: 1.2).opacity(isTyping || !name.isEmpty ? 1 : 0.32).animation(.move(0.25), value: isTyping) }
                 .accessibilityIdentifier("quickName")
             lengths
         }
@@ -285,7 +286,7 @@ private struct QuickStarter: View {
 
     private func start(_ minutes: Int) {
         isTyping = false
-        withAnimation(.spring(duration: 0.45, bounce: 0.18)) { model.startQuick(name: name, minutes: minutes) }
+        withAnimation(.move(0.45, bounce: 0.18)) { model.startQuick(name: name, minutes: minutes) }
         name = ""
         started += 1
     }
@@ -314,7 +315,7 @@ private struct QuickRow: View {
         return VStack(spacing: 0) {
             HStack(spacing: 0) {
                 Button {
-                    withAnimation(.spring(duration: 0.45, bounce: 0.18)) { model.openQuick = model.openQuick == task.id ? nil : task.id }
+                    withAnimation(.move(0.45, bounce: 0.18)) { model.openQuick = model.openQuick == task.id ? nil : task.id }
                 } label: { face(at: now, isOver: isOver) }
                     .buttonStyle(.press(0.98))
                     .accessibilityElement(children: .ignore)
@@ -337,7 +338,7 @@ private struct QuickRow: View {
             .zIndex(1)
             if isOpen { QuickChoices(task: task, isOver: isOver).transition(.unfold(0, reduceMotion: reduceMotion)) }
         }
-        .animation(.spring(duration: 0.45, bounce: 0.18), value: isOver)
+        .animation(.move(0.45, bounce: 0.18), value: isOver)
         .sensoryFeedback(.warning, trigger: isOver) { _, over in over }
         .sensoryFeedback(.success, trigger: isDone) { _, done in done }
     }
@@ -382,9 +383,11 @@ private struct QuickRing: View {
 
     var body: some View {
         ZStack {
-            Circle().strokeBorder(Palette.quietInk.opacity(0.32), lineWidth: 2.5)
-            Circle().inset(by: 1.25).trim(from: 0, to: part).stroke(Palette.line, style: StrokeStyle(lineWidth: 2.5, lineCap: .round)).rotationEffect(.degrees(-90))
-                .animation(.linear(duration: 1), value: part)
+            if Appearance.shared.motion.isExpressive { WaveRing(part: part) } else {
+                Circle().strokeBorder(Palette.quietInk.opacity(0.32), lineWidth: 2.5)
+                Circle().inset(by: 1.25).trim(from: 0, to: part).stroke(Palette.line, style: StrokeStyle(lineWidth: 2.5, lineCap: .round)).rotationEffect(.degrees(-90))
+                    .animation(.linear(duration: 1), value: part)
+            }
             TickMark(on: isDone).opacity(isDone ? 1 : 0)
         }
         .frame(width: 28, height: 28)

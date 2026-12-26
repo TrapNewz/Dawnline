@@ -104,16 +104,16 @@ struct IntroView: View {
 
     /// The day goes over all of it first. Then the app is there.
     private func finish(with morning: MorningSettings?) {
-        guard isDawn, !isCalm else { return withAnimation(.smooth) { model.finishIntro(with: morning) } }
-        withAnimation(.smooth(duration: 0.35)) { isLeaving = true }
+        guard isDawn, !isCalm else { return withAnimation(.move()) { model.finishIntro(with: morning) } }
+        withAnimation(.move(0.35)) { isLeaving = true }
         Task {
             // Just as the light goes past the top, so that nobody looks at an empty screen.
             try? await Task.sleep(for: .seconds(0.42))
-            withAnimation(.smooth(duration: 0.5)) { model.finishIntro(with: morning) }
+            withAnimation(.move(0.5)) { model.finishIntro(with: morning) }
         }
     }
 
-    private func turn(to new: Int) { withAnimation(.smooth(duration: 0.6)) { page = new } }
+    private func turn(to new: Int) { withAnimation(.move(0.6)) { page = new } }
 
     private var words: some View {
         VStack(spacing: 8) {
@@ -204,7 +204,7 @@ struct IntroView: View {
         if page < 2 {
             Button("Continue") { turn(to: page + 1) }.buttonStyle(MorphButtonStyle()).accessibilityIdentifier("continue")
         } else {
-            HStack(spacing: 8) {
+            ButtonRow {
                 Button("Not now") { finish(with: nil) }.buttonStyle(MorphButtonStyle(kind: .tonal))
                 Button("Turn on") {
                     morning.reminds = true

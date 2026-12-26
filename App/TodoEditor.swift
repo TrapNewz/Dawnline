@@ -134,10 +134,10 @@ struct TodoEditor: View {
                     if item != nil || list != nil { deleteButton }
                 }
                 .padding(16)
-                .animation(.smooth(duration: 0.3), value: hasDate)
-                .animation(.smooth(duration: 0.3), value: hasTime)
-                .animation(.smooth(duration: 0.35), value: kind)
-                .animation(.smooth(duration: 0.3), value: removesDone)
+                .animation(.move(0.3), value: hasDate)
+                .animation(.move(0.3), value: hasTime)
+                .animation(.move(0.35), value: kind)
+                .animation(.move(0.3), value: removesDone)
             }
             // All of the line someone types in stays above the keyboard, not only its words.
             .safeAreaPadding(.bottom, 34)
@@ -209,7 +209,7 @@ struct TodoEditor: View {
                         .focused($focused, equals: entry.id)
                         .submitLabel(.next)
                         .onSubmit(addEntry)
-                    Button { withAnimation(.smooth) { entries.removeAll { $0.id == entry.id } } } label: {
+                    Button { withAnimation(.move()) { entries.removeAll { $0.id == entry.id } } } label: {
                         Image(systemName: "minus.circle.fill").font(.title3).foregroundStyle(Palette.quietInk).frame(width: 44, height: 44)
                     }
                     .buttonStyle(.press(0.85))
@@ -277,7 +277,7 @@ struct TodoEditor: View {
             return
         }
         let entry = ListEntry(title: "")
-        withAnimation(.smooth) { entries.append(entry) }
+        withAnimation(.move()) { entries.append(entry) }
         focused = entry.id
     }
 

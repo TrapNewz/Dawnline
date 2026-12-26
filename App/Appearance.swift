@@ -8,6 +8,8 @@ import SwiftUI
     /// Only changed on the main thread, by `show`.
     private(set) var look = Look.dawn
     private(set) var tone = InkTone.white
+    /// How everything moves, in any theme.
+    private(set) var motion = MotionStyle.original
 
     var isInk: Bool { look == .ink }
 
@@ -15,6 +17,8 @@ import SwiftUI
         if new != look { look = new }
         if newTone != tone { tone = newTone }
     }
+
+    @MainActor func move(_ new: MotionStyle) { if new != motion { motion = new } }
 }
 
 /// All colours of one theme, each for a light and a dark iPhone.

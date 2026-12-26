@@ -286,9 +286,9 @@ struct CalendarPage: View {
                 }
             }
         }
-        .animation(.smooth, value: model.data.events.isOn)
-        .animation(.smooth, value: model.eventsBlocked)
-        .animation(.smooth, value: calendars.map(\.id))
+        .animation(.move(), value: model.data.events.isOn)
+        .animation(.move(), value: model.eventsBlocked)
+        .animation(.move(), value: calendars.map(\.id))
         .navigationTitle("Calendar")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: model.data.events.isOn) { calendars = await model.calendarList() }

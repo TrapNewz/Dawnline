@@ -4,13 +4,15 @@ import DawnlineCore
 /// Every ready-made routine. Reached from Settings.
 struct PresetList: View {
     var body: some View {
-        List(RoutinePreset.all) { preset in
-            NavigationLink { PresetPage(preset: preset) } label: {
-                HStack(spacing: 14) {
-                    Badge(symbol: preset.symbol, fill: Tint.orange.fill, ink: Tint.orange.ink)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(preset.name).font(.body.weight(.medium)).foregroundStyle(Palette.ink)
-                        Text("\(preset.steps.count) tasks, \(preset.minutes) min").font(.subheadline).foregroundStyle(Palette.soft)
+        PlainList {
+            ForEach(RoutinePreset.all) { preset in
+                PushRow { PresetPage(preset: preset) } label: {
+                    HStack(spacing: 14) {
+                        Badge(symbol: preset.symbol, fill: Tint.orange.fill, ink: Tint.orange.ink)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(preset.name).font(.body.weight(.medium)).foregroundStyle(Palette.ink)
+                            Text("\(preset.steps.count) tasks, \(preset.minutes) min").font(.subheadline).foregroundStyle(Palette.soft)
+                        }
                     }
                 }
             }

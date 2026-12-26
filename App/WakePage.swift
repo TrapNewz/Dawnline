@@ -130,7 +130,7 @@ struct WakePage: View {
         .navigationTitle("When you get up")
         .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(.selection, trigger: way)
-        .animation(.smooth, value: canCount)
+        .animation(.move(), value: canCount)
         // The permission may have changed in the Settings app.
         .onChange(of: scenePhase) { canCount = Pedometer.isAllowed }
     }
@@ -155,7 +155,7 @@ struct WakePage: View {
         let on = each == way
         return Button {
             turn += 1
-            withAnimation(.smooth(duration: 0.3)) { way = each }
+            withAnimation(.move(0.3)) { way = each }
         } label: {
             VStack(spacing: 10) {
                 Badge(symbol: each.symbol, size: 48, scalloped: on, isChosen: on, fill: each.tint.fill, ink: each.tint.ink)
@@ -291,9 +291,9 @@ private struct WakePicture: View {
             .accessibilityLabel("\(notice.title). \(notice.body)")
             .task(id: turn) {
                 guard !isCalm else { return }
-                withAnimation(.smooth(duration: 0.2)) { isHere = false }
+                withAnimation(.move(0.2)) { isHere = false }
                 try? await Task.sleep(for: .milliseconds(turn == 0 ? 600 : 420))
-                withAnimation(.spring(duration: 0.65, bounce: 0.28)) { isHere = true }
+                withAnimation(.move(0.65, bounce: 0.28)) { isHere = true }
             }
     }
 

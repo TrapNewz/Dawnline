@@ -448,7 +448,7 @@ final class DawnlineUITests: XCTestCase {
     /// For those who want one plain page instead of the cards.
     func testTheSimpleWayToEdit() {
         launch()
-        openSettings("Editing tasks")
+        openSettings("Routine", "Editing tasks")
         XCTAssertTrue(app.buttons["editing cards"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["editing cards"].isSelected, "the cards come first")
         shot("I2 ways to edit")
@@ -546,6 +546,118 @@ final class DawnlineUITests: XCTestCase {
         }
     }
 
+    // MARK: Animations
+
+    /// Turns to a kind of animation, and stays on its page while everything around it changes.
+    private func moves(_ style: String) {
+        let choice = app.buttons["motion \(style)"]
+        XCTAssertTrue(choice.waitForExistence(timeout: 5), "\(style) is not there")
+        reach(choice)
+        choice.tap()
+        for _ in 0..<15 where !choice.isSelected { Thread.sleep(forTimeInterval: 0.3) }
+        XCTAssertTrue(choice.isSelected, "\(style) was not chosen")
+        XCTAssertTrue(app.navigationBars["Animations"].exists, "the page went away")
+    }
+
+    func testChoosingAnimations() {
+        for (number, look) in [["-light"], ["-ink", "-dark"]].enumerated() {
+            launch(look)
+            openSettings("Animations")
+            XCTAssertTrue(app.buttons["motion original"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["motion original"].isSelected, "this one comes first")
+            shot("X\(number)1 animations")
+            for style in ["snappy", "expressive"] { moves(style) }
+            shot("X\(number)2 expressive")
+            app.navigationBars["Animations"].buttons.firstMatch.tap()
+            XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Animations' AND label CONTAINS 'Expressive'")).firstMatch.waitForExistence(timeout: 5), "the row does not say it")
+            let last = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'About'")).firstMatch
+            XCTAssertTrue(last.isHittable && last.frame.maxY < app.frame.maxY - 20, "the list has to fit without scrolling")
+            shot("X\(number)3 settings")
+            // Its own rows open a page, and so do the rows of that page.
+            last.tap()
+            XCTAssertTrue(app.navigationBars["About"].waitForExistence(timeout: 5))
+            app.navigationBars["About"].buttons.firstMatch.tap()
+            let routine = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Routine'")).firstMatch
+            XCTAssertTrue(routine.waitForExistence(timeout: 5))
+            routine.tap()
+            XCTAssertTrue(app.navigationBars["Routine"].waitForExistence(timeout: 5))
+            turnOn("suggestsPresets")
+            turnOff("suggestsPresets")
+            shot("X\(number)4 switches")
+            app.collectionViews.buttons["Ready-made routines"].firstMatch.tap()
+            XCTAssertTrue(app.navigationBars["Ready-made routines"].waitForExistence(timeout: 5))
+            shot("X\(number)5 presets")
+            app.navigationBars["Ready-made routines"].buttons["Done"].tap()
+            XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 5))
+        }
+    }
+
+    /// The whole way through a day with the liveliest kind of animation: everything still works, and stands where it belongs.
+    func testExpressiveDay() {
+        launch("-moves", "expressive", "-dark", "-hour", "22")
+        XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 10))
+        shot("X6 start")
+        app.buttons["start"].tap()
+        XCTAssertTrue(app.buttons["done"].waitForExistence(timeout: 5))
+        shot("X7 running")
+        app.buttons["Add 1 minute"].tap()
+        app.buttons["done"].tap()
+        XCTAssertTrue(app.buttons["startNext"].waitForExistence(timeout: 5))
+        shot("X8 cooldown")
+        app.buttons["startNext"].tap()
+        XCTAssertTrue(app.buttons["done"].waitForExistence(timeout: 5))
+        launch("-moves", "expressive", "-dark", "-todo", "-sorted")
+        XCTAssertTrue(app.buttons["addButton"].waitForExistence(timeout: 10))
+        shot("X9 to-do")
+        app.buttons["addButton"].tap()
+        typeName("Buy stamps")
+        app.buttons["save"].tap()
+        shows("Buy stamps")
+        launch("-moves", "expressive", "-quickPage", "-timers")
+        XCTAssertTrue(app.buttons["addButton"].waitForExistence(timeout: 10))
+        shot("XA quick")
+        app.buttons["Journey"].tap()
+        XCTAssertTrue(app.staticTexts["level"].waitForExistence(timeout: 5))
+        shot("XB journey")
+    }
+
+    /// Filmed: the choice itself, a row of the settings under the finger, a switch, the buttons of a running task, ticks, and the tabs.
+    func testMotionOfExpressive() {
+        launch("-dark", "-hour", "22", "-corners", "round", "-short", "-motion")
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 10))
+        openSettings("Animations")
+        Thread.sleep(forTimeInterval: 3)
+        app.buttons["motion expressive"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        app.navigationBars["Animations"].buttons.firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1.2)
+        app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Corners'")).firstMatch.press(forDuration: 0.5)
+        Thread.sleep(forTimeInterval: 1.5)
+        app.navigationBars["Corners"].buttons.firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1.2)
+        app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Routine'")).firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1.2)
+        for _ in 0..<2 {
+            toggle("suggestsPresets").tap()
+            Thread.sleep(forTimeInterval: 1)
+        }
+        app.navigationBars["Routine"].buttons["Done"].tap()
+        Thread.sleep(forTimeInterval: 1.4)
+        app.buttons["start"].press(forDuration: 0.4)
+        Thread.sleep(forTimeInterval: 4)
+        app.buttons["Add 1 minute"].press(forDuration: 0.4)
+        Thread.sleep(forTimeInterval: 1)
+        app.buttons["done"].press(forDuration: 0.4)
+        Thread.sleep(forTimeInterval: 3)
+        launch("-dark", "-hour", "22", "-corners", "round", "-moves", "expressive", "-motion")
+        XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 10))
+        for tab in ["To-do", "Quick", "Journey", "Routine", "To-do"] {
+            app.buttons[tab].tap()
+            Thread.sleep(forTimeInterval: 1.6)
+        }
+    }
+
     func testMotionOfTheCorners() {
         launch("-motion")
         openSettings("Corners")
@@ -597,7 +709,7 @@ final class DawnlineUITests: XCTestCase {
         app.buttons["editTasks"].tap()
         Thread.sleep(forTimeInterval: 1.2)
         launch("-motion")
-        openSettings("Editing tasks")
+        openSettings("Routine", "Editing tasks")
         Thread.sleep(forTimeInterval: 2.5)
         for style in ["page", "cards"] {
             app.buttons["editing \(style)"].tap()
