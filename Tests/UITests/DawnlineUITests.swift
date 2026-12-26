@@ -658,6 +658,62 @@ final class DawnlineUITests: XCTestCase {
         }
     }
 
+    // MARK: Living wallpapers
+
+    /// Each tab has a wallpaper of its own, and on every one of them everything can be read and used.
+    func testLivingWallpapers() {
+        launch("-dark")
+        openSettings("Theme")
+        XCTAssertTrue(app.buttons["look living"].waitForExistence(timeout: 5))
+        shot("W1 themes")
+        app.buttons["look living"].tap()
+        for _ in 0..<15 where !app.buttons["look living"].isSelected { Thread.sleep(forTimeInterval: 0.3) }
+        XCTAssertTrue(app.buttons["look living"].isSelected)
+        shot("W2 themes in living")
+        app.navigationBars["Theme"].buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 5))
+        shot("W3 start")
+        app.swipeUp()
+        shot("W4 start scrolled")
+        app.swipeDown()
+        app.buttons["start"].tap()
+        XCTAssertTrue(app.buttons["done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["done"].isHittable)
+        shot("W5 running")
+        app.buttons["done"].tap()
+        XCTAssertTrue(app.buttons["startNext"].waitForExistence(timeout: 5))
+        shot("W6 cooldown")
+        launch("-living", "-todo", "-sorted")
+        XCTAssertTrue(app.buttons["addButton"].waitForExistence(timeout: 10))
+        shot("W7 to-do")
+        app.buttons["Journey"].tap()
+        XCTAssertTrue(app.staticTexts["level"].waitForExistence(timeout: 5))
+        shot("W8 journey")
+        launch("-living", "-quickPage", "-timers", "-corners", "round")
+        XCTAssertTrue(app.buttons["addButton"].waitForExistence(timeout: 10))
+        shot("W9 quick")
+        app.buttons["addButton"].tap()
+        XCTAssertTrue(app.buttons["save"].waitForExistence(timeout: 5))
+        shot("WA new quick task")
+        launch("-living", "-done")
+        shot("WB after the routine")
+    }
+
+    /// Filmed: the wallpapers, how one spreads over another, and a running task with its frame.
+    func testMotionOfLiving() {
+        launch("-living", "-corners", "round", "-moves", "expressive", "-motion")
+        XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 2)
+        app.buttons["start"].press(forDuration: 0.3)
+        Thread.sleep(forTimeInterval: 5)
+        app.buttons["done"].press(forDuration: 0.3)
+        Thread.sleep(forTimeInterval: 4)
+        for tab in ["To-do", "Quick", "Journey", "Routine"] {
+            app.buttons[tab].tap()
+            Thread.sleep(forTimeInterval: 3)
+        }
+    }
+
     func testMotionOfTheCorners() {
         launch("-motion")
         openSettings("Corners")

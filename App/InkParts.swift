@@ -20,6 +20,7 @@ struct PageTitle: View {
                 .accessibilityAddTraits(.isHeader)
             if !isInk { note.font(.body).foregroundStyle(isOnDay ? Palette.ink.opacity(0.85) : Palette.soft) }
         }
+        .readsOnWallpaper()
     }
 }
 

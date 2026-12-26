@@ -59,6 +59,7 @@ struct PartTitle: View {
             Text(title).font(isInside ? .subheadline.weight(.semibold) : .title2.weight(.bold)).foregroundStyle(Palette.ink)
             if count > 0 { Text("\(count)").font((isInside ? Font.subheadline : .title3).weight(.semibold)).foregroundStyle(Palette.soft).contentTransition(.numericText()) }
         }
+        .readsOnWallpaper()
         // Smaller only when the largest text does not fit the width. It comes before everything beside it, or the number would be squeezed to nothing.
         .lineLimit(1)
         .minimumScaleFactor(0.6)
@@ -92,7 +93,7 @@ struct UpcomingSection: View {
                 title.zIndex(1)
                 VStack(spacing: 0) { days }.onOneCard().padding(.top, isOpen ? 10 : 0)
             } else {
-                title.background(Palette.card(Palette.tile, on: ground)).zIndex(1)
+                title.coversRows(on: ground).zIndex(1)
                 days
             }
         }

@@ -24,6 +24,8 @@ struct BottomBar: View {
     private var isCalm: Bool { reduceMotion || TestSupport.isCalm }
     /// Ink has a dot that hops, and no comet that flies.
     private var isInk: Bool { Appearance.shared.isInk }
+    /// The theme with wallpapers has a comet of its own, which needs none of this.
+    private var isLiving: Bool { Appearance.shared.isLiving }
     private var stage: Stage { model.data.journey.stage }
     private var crystal: Crystal { model.data.journey.flying }
 
@@ -41,7 +43,7 @@ struct BottomBar: View {
         .padding(.bottom, 6)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .onChange(of: model.page) { _, page in
-            guard !isCalm, !isInk else { return }
+            guard !isCalm, !isInk, !isLiving else { return }
             flight.go(to: page.rawValue)
             move()
         }
@@ -57,7 +59,7 @@ struct BottomBar: View {
             guard !isCalm, stage >= .brightComet else { return }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(9))
-                guard !Task.isCancelled, !isMoving, !isInk else { continue }
+                guard !Task.isCancelled, !isMoving, !isInk, !isLiving else { continue }
                 flight.shine()
                 move()
             }
@@ -70,7 +72,7 @@ struct BottomBar: View {
             if isLevel { AccessibilityNotification.Announcement("You reached level \(level)").post() }
         }
         .onChange(of: stage) {
-            guard !isCalm, !isInk else { return }
+            guard !isCalm, !isInk, !isLiving else { return }
             flight.celebrate()
             move()
         }
@@ -92,7 +94,7 @@ struct BottomBar: View {
                 item(.quick, "Quick", jump) { Image(systemName: QuickTask.symbol) }
                 item(.journey, "Journey", jump) { CometGlyph().stroke(style: StrokeStyle(lineWidth: isInk ? 1.6 : 2.2, lineCap: .round)).frame(width: 24, height: 21) }
             }
-            .background { if !isCalm, !isInk { TabHighlight(jump: jump) } }
+            .background { if isLiving { NeonTabMark(tabs: places.tabs, tab: model.page.rawValue, width: places.tabWidth, isCalm: isCalm) } else if !isCalm, !isInk { TabHighlight(jump: jump) } }
             .padding(4)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { tabsWidth = $0 }
             .overlay { if isInk { InkDot(tabs: places.tabs, tab: model.page.rawValue, isCalm: isCalm) } }
@@ -162,12 +164,12 @@ struct BottomBar: View {
                     }
                 }
             }
-            .foregroundStyle(isInk ? (on ? Palette.tick : Palette.quietInk) : isLit ? stage.tabInk(crystal) : Palette.ink)
+            .modifier(TabInk(on: on, colour: isInk ? (on ? Palette.tick : Palette.quietInk) : isLit ? stage.tabInk(crystal) : Palette.ink, isCalm: isCalm))
             .leaps()
             .hopsWhenChosen(on)
             .offset(y: jump.lift(of: page.rawValue))
             .frame(maxWidth: 70, minHeight: 52, maxHeight: 52)
-            .background { if isCalm, !isInk { Capsule().fill(stage.tabFill(crystal)).opacity(on ? 1 : 0) } }
+            .background { if isCalm, !isInk, !isLiving { Capsule().fill(stage.tabFill(crystal)).opacity(on ? 1 : 0) } }
             .contentShape(.rect)
         }
         .buttonStyle(.press(0.94))
@@ -195,11 +197,11 @@ struct BottomBar: View {
                     Text(gain.text)
                         .font(gain.isLevel ? .headline : .subheadline.weight(.bold))
                         .monospacedDigit()
-                        .foregroundStyle(isInk ? Palette.onInk : stage.tabInk(crystal))
+                        .foregroundStyle(isInk || isLiving ? Palette.onTick : stage.tabInk(crystal))
                         .fixedSize()
                         .padding(.horizontal, 14)
                         .padding(.vertical, 7)
-                        .background(isInk ? Palette.tick : stage.tabFill(crystal), in: .capsule)
+                        .background(isInk || isLiving ? Palette.tick : stage.tabFill(crystal), in: .capsule)
                         .shadow(color: .black.opacity(isInk ? 0 : 0.14), radius: 10, y: 4)
                         .id(gain.id)
                         .transition(reduceMotion ? .opacity : .asymmetric(insertion: .scale(scale: 0.5, anchor: .bottom).combined(with: .opacity).combined(with: .offset(y: 16)),
@@ -225,6 +227,19 @@ private struct PlusGround: View {
     @Environment(\.isPressed) private var isPressed
 
     var body: some View { CornerShape(Appearance.shared.motion.button(corners.square(62), side: 62, isPressed: isPressed)).fill(Palette.add) }
+}
+
+/// The colour of a tab. With living wallpapers it turns dark when the comet has landed behind it.
+private struct TabInk: ViewModifier {
+    let on: Bool
+    let colour: Color
+    let isCalm: Bool
+
+    func body(content: Content) -> some View {
+        if Appearance.shared.isLiving {
+            content.animation(isCalm ? nil : .linear(duration: 0.08).delay(on ? TabHop.lands : 0)) { $0.foregroundStyle(on ? Palette.onTick : Palette.ink) }
+        } else { content.foregroundStyle(colour) }
+    }
 }
 
 /// Glass behind the tabs. In Ink they stand on the page itself.

@@ -34,6 +34,7 @@ struct TasksTitle: View {
                     }
                     .font(.body.weight(.semibold))
                     .foregroundStyle(Palette.tick)
+                    .readsOnWallpaper()
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(.rect)
                 }
@@ -50,6 +51,7 @@ struct TasksTitle: View {
                     Text(isMoving ? "Done" : "Edit")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(Palette.tick)
+                        .readsOnWallpaper()
                         .contentTransition(.opacity)
                         .frame(minWidth: 60, minHeight: 44, alignment: .trailing)
                         .contentShape(.rect)

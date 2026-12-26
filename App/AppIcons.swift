@@ -72,10 +72,22 @@ struct AppIconPage: View {
     /// iOS can take a few seconds.
     @State private var changing: AppIcon?
     @State private var failed = false
+    /// iOS keeps the icon of notifications for itself, and often shows the one from before until the iPhone was restarted. No app can change that.
+    @State private var hasChanged = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
+                if hasChanged {
+                    Label("Notifications may still show the old icon. Restart your iPhone once, and they get the new one.", systemImage: "bell.badge")
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.soft)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
+                        .onCard(Palette.tile)
+                        .transition(.settle(reduceMotion))
+                        .accessibilityIdentifier("iconHint")
+                }
                 choice(.dawn)
                 rows(Array(AppIcon.main.dropFirst()), of: 2) { choice($0) }
                 VStack(spacing: 0) {
@@ -184,7 +196,7 @@ struct AppIconPage: View {
             defer { changing = nil }
             do {
                 try await UIApplication.shared.setAlternateIconName(icon.alternateName)
-                withAnimation(.move(0.35, bounce: 0.3)) { current = icon }
+                withAnimation(.move(0.35, bounce: 0.3)) { (current, hasChanged) = (icon, true) }
             } catch {
                 failed = true
             }

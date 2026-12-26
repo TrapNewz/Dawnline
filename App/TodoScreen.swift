@@ -51,9 +51,10 @@ struct TodoScreen: View {
             .scrollIndicators(.hidden)
             .coversStatusBar(isDeep: hasSky && land == .soft)
             .environment(\.colorScheme, hasSky ? model.outside : scheme)
+            .environment(\.cardGround, Appearance.shared.isLiving ? .wallpaper : .page)
             .background {
                 ZStack {
-                    if hasSky { HourSky(isSoft: scheme == .dark) } else {
+                    if hasSky { HourSky(isSoft: scheme == .dark) } else if !Appearance.shared.isLiving {
                         Palette.page.overlay(alignment: .top) { LinearGradient(colors: [Palette.skyTop, Palette.page], startPoint: .top, endPoint: .bottom).frame(height: 320) }
                     }
                 }
