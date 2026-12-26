@@ -242,10 +242,12 @@ struct NeonTabMark: View {
             TimelineView(.animation(paused: !isMoving)) { time in
                 let gone = isMoving ? time.date.timeIntervalSince(since) : 9, middle = Double(geo.size.height) / 2, end = tabs[tab] - 4, start = from.map { tabs[$0] - 4 } ?? end
                 let open = gone >= TabHop.lands ? Self.opening(gone - TabHop.lands) : max(0, 1 - gone / 0.1)
-                // Only its colour glides. Its place is worked out picture by picture, or it would slide over from the old tab.
-                RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Palette.tick).animation(nil) {
-                    $0.frame(width: max(0, width * open), height: max(0, Double(geo.size.height) * min(1, open)))
+                // The colour fills the whole bar and glides. What can be seen of it is worked out picture by picture, or it would slide over from the old tab.
+                Rectangle().fill(Palette.tick).mask {
+                    RoundedRectangle(cornerRadius: 17, style: .continuous)
+                        .frame(width: max(0, width * open), height: max(0, Double(geo.size.height) * min(1, open)))
                         .position(x: gone >= TabHop.lands ? end : start, y: middle)
+                        .transaction { $0.animation = nil }
                 }
             }
         }
