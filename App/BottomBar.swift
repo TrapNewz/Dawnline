@@ -13,6 +13,8 @@ struct BottomBar: View {
     @State private var tabsWidth: CGFloat = 232
     @State private var barWidth: CGFloat = 362
     @State private var gain: Gain?
+    /// With living wallpapers: the tab whose mark is open. Nil while the comet is in the air.
+    @State private var lit: AppModel.Page?
 
     private struct Gain: Equatable {
         let id = UUID()
@@ -46,6 +48,12 @@ struct BottomBar: View {
             guard !isCalm, !isInk, !isLiving else { return }
             flight.go(to: page.rawValue)
             move()
+        }
+        .task(id: model.page) {
+            guard isLiving, !isCalm, lit != nil else { return lit = model.page }
+            lit = nil
+            try? await Task.sleep(for: .seconds(TabHop.lands))
+            if !Task.isCancelled { lit = model.page }
         }
         .task(id: starts) {
             while isMoving {
@@ -165,7 +173,7 @@ struct BottomBar: View {
                     }
                 }
             }
-            .modifier(TabInk(on: on, colour: isInk ? (on ? Palette.tick : Palette.quietInk) : isLit ? stage.tabInk(crystal) : Palette.ink, isCalm: isCalm))
+            .foregroundStyle(isLiving ? ((isCalm ? on : lit == page) ? Palette.onTick : Palette.ink) : isInk ? (on ? Palette.tick : Palette.quietInk) : isLit ? stage.tabInk(crystal) : Palette.ink)
             .leaps()
             .hopsWhenChosen(on)
             .offset(y: jump.lift(of: page.rawValue))
@@ -228,19 +236,6 @@ private struct PlusGround: View {
     @Environment(\.isPressed) private var isPressed
 
     var body: some View { CornerShape(Appearance.shared.motion.button(corners.square(62), side: 62, isPressed: isPressed)).fill(Palette.add) }
-}
-
-/// The colour of a tab. With living wallpapers it turns dark when the comet has landed behind it.
-private struct TabInk: ViewModifier {
-    let on: Bool
-    let colour: Color
-    let isCalm: Bool
-
-    func body(content: Content) -> some View {
-        if Appearance.shared.isLiving {
-            content.animation(isCalm ? nil : .linear(duration: 0.08).delay(on ? TabHop.lands : 0)) { $0.foregroundStyle(on ? Palette.onTick : Palette.ink) }
-        } else { content.foregroundStyle(colour) }
-    }
 }
 
 /// Glass behind the tabs. In Ink they stand on the page itself.
