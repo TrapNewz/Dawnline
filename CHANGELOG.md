@@ -7,6 +7,7 @@
 - Snappy, for those who like it quick: the same ways in about half the time, and nothing bounces.
 - Original is what you know, and stays as it is until you choose another one.
 - "Editing tasks" is under Settings > Routine now.
+- After you change the app icon, Dawnline tells you that notifications may keep the old one until your iPhone is restarted. That is a fault of iOS which no app can fix.
 
 ## 3.1.0
 
