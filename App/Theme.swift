@@ -9,7 +9,14 @@ enum Palette {
     }
 
     /// The colours of the theme that is on.
-    static var now: Colours { Appearance.shared.isInk ? .ink(Appearance.shared.tone) : .dawn }
+    static var now: Colours {
+        let theme = Appearance.shared
+        return switch theme.look {
+        case .dawn, .classic: .dawn
+        case .ink: .ink(theme.tone)
+        case .living: .living(theme.accent)
+        }
+    }
 
     static var ink: Color { now.ink }
     static var onInk: Color { now.onInk }
@@ -39,11 +46,11 @@ enum Palette {
     static var dawnTop: Color { now.dawnTop }
 
     /// The ground below a sky. At night it is as blue as the sky itself, on every tab.
-    @MainActor static func ground(on ground: CardGround) -> Color { ground == .night ? DawnColors.nightPage : Palette.ground }
+    @MainActor static func ground(on ground: CardGround) -> Color { ground == .wallpaper ? .clear : ground == .night ? DawnColors.nightPage : Palette.ground }
 
     /// A card takes on a little of what it lies on.
     static func card(_ color: Color, on ground: CardGround) -> Color {
-        guard ground != .page, let shade = [tile, quiet, sheet, card].firstIndex(of: color) else { return color }
+        guard ground == .night || ground == .lamp, let shade = [tile, quiet, sheet, card].firstIndex(of: color) else { return color }
         return ground == .night ? nightCards[shade] : lampCards[shade]
     }
     private static let nightCards = [0x1A2040, 0x272E54, 0x2C345C, 0x1A2040].map { Color(uiColor: UIColor(hex: $0)) }
@@ -56,6 +63,8 @@ enum CardGround {
     case page
     /// The night sky of the to-do page, or the lamplight below it.
     case night, lamp
+    /// One of the living wallpapers. Cards are windows there.
+    case wallpaper
 }
 
 extension EnvironmentValues {
@@ -76,6 +85,7 @@ extension Tint {
     /// In Ink there are no colours, not even for folders.
     var fill: Color {
         if Appearance.shared.isInk { return Palette.quiet }
+        if Appearance.shared.isLiving { return Color(hex: strong) }
         return switch self {
         case .orange: Palette.dynamic(0xFFE3CB, 0x54321A)
         case .blue: Palette.dynamic(0xDCEBFF, 0x1B3557)
@@ -86,7 +96,19 @@ extension Tint {
         }
     }
 
-    var ink: Color { Appearance.shared.isInk ? Palette.tick : colour }
+    var ink: Color { Appearance.shared.isInk ? Palette.tick : Appearance.shared.isLiving ? Palette.onTick : colour }
+
+    /// Solid, for a badge with a dark symbol on it.
+    private var strong: UInt32 {
+        switch self {
+        case .orange: 0xFFB38C
+        case .blue: 0x8FB4FF
+        case .green: 0x8FE3A8
+        case .pink: 0xFF96B4
+        case .violet: 0xC3A2FF
+        case .gray: 0xB9AED0
+        }
+    }
 
     /// The colour itself, whatever the theme is.
     var colour: Color {
@@ -523,7 +545,7 @@ private struct MorphButton<Label: View>: View {
             .foregroundStyle(kind == .main ? Palette.onInk : Palette.toneInk)
             .background {
                 CornerShape(motion.button(corners, height: Double(height), isPressed: isDown))
-                    .fill(kind == .main ? (Appearance.shared.isInk ? Palette.tick : Palette.ink) : Palette.tone)
+                    .fill(kind == .main ? (Appearance.shared.hasStrongButtons ? Palette.tick : Palette.ink) : Palette.tone)
                     .padding(.leading, -room.leading)
                     .padding(.trailing, -room.trailing)
             }

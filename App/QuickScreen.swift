@@ -51,10 +51,10 @@ struct QuickScreen: View {
         .scrollDismissesKeyboard(.interactively)
         .coversStatusBar(isDeep: hasSky && scheme == .dark && !model.isDark)
         .environment(\.colorScheme, hasSky ? model.outside : scheme)
-        .environment(\.cardGround, hasSky && model.isDark ? .night : .page)
+        .environment(\.cardGround, Appearance.shared.isLiving ? .wallpaper : hasSky && model.isDark ? .night : .page)
         .background {
             ZStack {
-                if hasSky { HourSky(isSoft: scheme == .dark) } else {
+                if hasSky { HourSky(isSoft: scheme == .dark) } else if !Appearance.shared.isLiving {
                     Palette.page.overlay(alignment: .top) { LinearGradient(colors: [Palette.skyTop, Palette.page], startPoint: .top, endPoint: .bottom).frame(height: 320) }
                 }
             }

@@ -17,11 +17,11 @@ struct RoutineScreen: View {
     /// One page all along. Only what is on it changes, so the sky stays and the sun can glide.
     /// With the dawn look, the running routine lies over it: night falls on this page, and lets it go again.
     var body: some View {
-        let isDawn = model.usesDawn(typeSize), isInk = model.usesInk(typeSize), isCovered = (isDawn || isInk) && model.isRunning
+        let isDawn = model.usesDawn(typeSize), isInk = model.usesInk(typeSize), isLiving = model.usesLiving(typeSize), isCovered = (isDawn || isInk || isLiving) && model.isRunning
         ZStack {
-            page(model.run, going: isDawn || isInk ? nil : going, isCovered: isCovered)
+            page(model.run, going: isDawn || isInk || isLiving ? nil : going, isCovered: isCovered)
                 .environment(\.colorScheme, isDawn ? model.outside : scheme)
-                .environment(\.cardGround, isDawn && model.isDark ? .night : .page)
+                .environment(\.cardGround, Appearance.shared.isLiving ? .wallpaper : isDawn && model.isDark ? .night : .page)
                 .accessibilityHidden(isCovered)
                 .allowsHitTesting(!isCovered)
             if isDawn {
@@ -29,6 +29,7 @@ struct RoutineScreen: View {
                 DawnRunPage(run: going, isDone: model.isLastDone, isEvening: model.isEveningRun, isLamp: model.isLampRun(scheme))
             }
             if isInk { InkRunPage(run: going, isDone: model.isLastDone) }
+            if isLiving { LivingRunPage(run: going) }
         }
         .background { if isDawn { DrawingWarmUp() } else if isInk { LinesWarmUp() } }
         .onChange(of: model.run, initial: true) { _, run in if !model.isRunning { below = run } }
@@ -49,7 +50,7 @@ struct RoutineScreen: View {
             .covered(isCovered)
         } line: {
             // Ink has no sky and no sun.
-            if !Appearance.shared.isInk { RoutineHorizon(run: going, sky: model.sky, isFull: over != nil || run == nil && model.routineResult != nil, isCalm: reduceMotion || TestSupport.isCalm)
+            if !Appearance.shared.hasStrongButtons { RoutineHorizon(run: going, sky: model.sky, isFull: over != nil || run == nil && model.routineResult != nil, isCalm: reduceMotion || TestSupport.isCalm)
                 .background { if !isCovered { crystal(isUp: going == nil) } } }
         } bottom: {
             ZStack(alignment: .top) {
@@ -132,7 +133,7 @@ struct MorningPage<Top: View, Line: View, Bottom: View>: View {
             .scrollIndicators(.hidden)
             .coversStatusBar(isDeep: isDeep)
             .background {
-                if Appearance.shared.isInk { Palette.page.ignoresSafeArea() } else { VStack(spacing: 0) {
+                if Appearance.shared.isLiving { Color.clear } else if Appearance.shared.isInk { Palette.page.ignoresSafeArea() } else { VStack(spacing: 0) {
                     SkyView(phase: phase)
                         .overlay { LinearGradient(stops: DawnColors.deepSky, startPoint: .top, endPoint: .bottom).opacity(isDeep ? 1 : 0) }
                     Palette.ground(on: ground).frame(height: geo.size.height * 0.2)

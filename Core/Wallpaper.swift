@@ -54,3 +54,46 @@ public struct WallpaperDrop: Equatable, Sendable {
         return max(0, radius + 7 * calm * sin(5 * angle + 3 * seconds) + 4 * calm * sin(9 * angle - 4.4 * seconds))
     }
 }
+
+/// The way around a frame with round corners, clockwise from the middle of its top.
+public struct FrameWay: Equatable, Sendable {
+    public let width: Double
+    public let height: Double
+    public let radius: Double
+
+    public init(width: Double, height: Double, radius: Double) {
+        (self.width, self.height) = (max(0, width), max(0, height))
+        self.radius = max(0, min(radius, min(self.width, self.height) / 2))
+    }
+
+    private var arc: Double { .pi / 2 * radius }
+    public var length: Double { 2 * (width + height) - 8 * radius + 4 * arc }
+
+    /// Where someone is after this way. `out` is how far to the outside of the frame.
+    public func spot(at place: Double, out: Double = 0) -> Spot {
+        let across = width - 2 * radius, down = height - 2 * radius
+        var rest = min(length, max(0, place))
+        if rest <= across / 2 { return Spot(width / 2 + rest, -out) }
+        rest -= across / 2
+        // Three times: a corner, and the straight side after it. The last corner leads back to the top.
+        let sides = [down, across, down], middles = [Spot(width - radius, radius), Spot(width - radius, height - radius), Spot(radius, height - radius), Spot(radius, radius)]
+        for corner in 0..<4 {
+            let begin = Double(corner - 1) * .pi / 2
+            if rest <= arc {
+                let angle = begin + (radius > 0 ? rest / radius : 0)
+                return Spot(middles[corner].x + (radius + out) * cos(angle), middles[corner].y + (radius + out) * sin(angle))
+            }
+            rest -= arc
+            guard corner < 3 else { break }
+            if rest <= sides[corner] {
+                switch corner {
+                case 0: return Spot(width + out, radius + rest)
+                case 1: return Spot(width - radius - rest, height + out)
+                default: return Spot(-out, height - radius - rest)
+                }
+            }
+            rest -= sides[corner]
+        }
+        return Spot(radius + rest, -out)
+    }
+}

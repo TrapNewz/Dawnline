@@ -40,9 +40,9 @@ struct JourneyScreen: View {
                     .padding(.bottom, 24)
                     .frame(maxWidth: .infinity)
                     .background {
-                        Hill().fill(ground)
+                        if !Appearance.shared.isLiving { Hill().fill(ground)
                             // The ground goes on below, so no sky shows under it.
-                            .overlay(alignment: .bottom) { ground.frame(height: 1000).offset(y: 999) }
+                            .overlay(alignment: .bottom) { ground.frame(height: 1000).offset(y: 999) } }
                     }
                 }
                 .frame(minHeight: geo.size.height, alignment: .top)
@@ -64,13 +64,13 @@ struct JourneyScreen: View {
                         .transition(.asymmetric(insertion: .identity, removal: .opacity))
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
-                .background(ground)
+                .background(Appearance.shared.isLiving ? .clear : ground)
                 .ignoresSafeArea()
             }
         }
         // As light as the other tabs, by the sun.
         .environment(\.colorScheme, hasSky ? model.outside : scheme)
-        .environment(\.cardGround, isNight ? .night : .page)
+        .environment(\.cardGround, Appearance.shared.isLiving ? .wallpaper : isNight ? .night : .page)
         .overlay { if isSoft { DawnColors.veil.ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true).transition(.opacity) } }
     }
 
@@ -300,7 +300,7 @@ struct CometSky: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 60, paused: isCalm)) { time in
-            MarkCanvas(marks: isCalm ? flight.still(isDay: day != nil) : flight.marks(at: time.date, isDay: day != nil), width: CometScene.width, sky: stage, day: day)
+            MarkCanvas(marks: isCalm ? flight.still(isDay: day != nil) : flight.marks(at: time.date, isDay: day != nil), width: CometScene.width, sky: Appearance.shared.isLiving ? nil : stage, day: day)
         }
         .accessibilityHidden(true)
     }

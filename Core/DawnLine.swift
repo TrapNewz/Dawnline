@@ -8,6 +8,8 @@ public enum Look: String, Codable, CaseIterable, Sendable {
     case classic
     /// Always dark, with fine lines in one colour. They rise with the time of a task.
     case ink
+    /// Always dark: windows of glass over living wallpapers.
+    case living
 }
 
 extension AppData {

@@ -35,4 +35,20 @@ struct WallpaperTests {
             }
         }
     }
+
+    @Test func frameIsWalkedOnceAround() {
+        let way = FrameWay(width: 400, height: 560, radius: 24), end = way.length
+        #expect(way.spot(at: 0) == Spot(200, 0))
+        #expect(abs(way.spot(at: end).x - 200) < 0.001 && abs(way.spot(at: end).y) < 0.001)
+        // No step is longer than the way that was walked, so there is no jump at a corner.
+        for step in stride(from: 0.0, to: end - 1, by: 1) {
+            let one = way.spot(at: step), two = way.spot(at: step + 1)
+            #expect(hypot(one.x - two.x, one.y - two.y) < 1.001, "at \(step)")
+            #expect(one.x > -0.001 && one.x < 400.001 && one.y > -0.001 && one.y < 560.001)
+        }
+        let half = way.spot(at: end / 2)
+        #expect(abs(half.x - 200) < 0.001 && abs(half.y - 560) < 0.001, "half of the time is half of the way")
+        #expect(way.spot(at: end * 0.25, out: 3).x > way.spot(at: end * 0.25).x)
+        #expect(FrameWay(width: 20, height: 10, radius: 90).radius == 5)
+    }
 }

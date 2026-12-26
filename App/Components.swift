@@ -228,7 +228,7 @@ struct CardChip: View {
         .padding(.leading, fills ? 4 : 13)
         .padding(.trailing, fills ? 4 : 16)
         .frame(maxWidth: fills ? .infinity : nil, minHeight: 38)
-        .background(Palette.card(Palette.quiet, on: ground), in: CornerShape(shape))
+        .lies(on: ground, fill: Palette.quiet, in: CornerShape(shape))
         .background { if let page { Color.clear.opensPage(page, radius: CGFloat(shape.radiusBehind), fill: Palette.quiet) } }
         // As high as a finger needs.
         .padding(.vertical, 3)
