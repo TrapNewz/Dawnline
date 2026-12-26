@@ -28,7 +28,7 @@ struct QuickHistoryPage: View {
                     }
                 }
             }
-            .animation(.smooth, value: days)
+            .animation(.move(), value: days)
             .navigationTitle("History")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

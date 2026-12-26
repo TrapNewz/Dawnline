@@ -193,7 +193,7 @@ struct RunTopBar: View {
                 .asks("End your routine?", when: $confirmsEnd) {
                     Button("End routine", role: .destructive) {
                         confirmsEnd = false
-                        withAnimation(.smooth(duration: 0.5)) { model.closeRun() }
+                        withAnimation(.move(0.5)) { model.closeRun() }
                     }
                     .accessibilityIdentifier("endRoutine")
                     Button("Keep going") { confirmsEnd = false }
@@ -202,7 +202,7 @@ struct RunTopBar: View {
             EarChip()
             Spacer(minLength: 8)
             if !run.isPaused {
-                GlassIconButton(title: "Pause", symbol: "pause.fill") { withAnimation(.smooth) { model.pauseRun() } }.transition(.pop(reduceMotion))
+                GlassIconButton(title: "Pause", symbol: "pause.fill") { withAnimation(.move()) { model.pauseRun() } }.transition(.pop(reduceMotion))
             }
         }
     }
@@ -268,7 +268,7 @@ struct RunTitle: View {
                 // Counts up while paused, and down otherwise.
                 let shown = run.isPaused ? run.pauseLength(at: context.date).rounded(.down) : run.remaining(at: context.date).rounded(.up)
                 BigNumber(text: Self.clock(shown), countsDown: !run.isPaused)
-                    .animation(reduceMotion || TestSupport.isCalm ? nil : .snappy(duration: 0.3), value: Int(shown))
+                    .animation(reduceMotion || TestSupport.isCalm ? nil : .move(0.3, bounce: 0.15), value: Int(shown))
                     .accessibilityLabel(Text("\(Duration.seconds(shown).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))) \(run.isPaused ? "paused" : caption)"))
                     .accessibilityAddTraits(.updatesFrequently)
                     .accessibilityIdentifier("timer")
@@ -325,12 +325,12 @@ struct RunButtons: View {
 
     @ViewBuilder private var buttons: some View {
         if run.isPaused {
-            Button { withAnimation(.smooth) { model.resumeRun() } } label: { Label("Resume", systemImage: "play.fill") }
+            Button { withAnimation(.move()) { model.resumeRun() } } label: { Label("Resume", systemImage: "play.fill") }
                 .buttonStyle(MorphButtonStyle())
                 .accessibilityIdentifier("resume")
                 .transition(.swap(reduceMotion))
         } else if run.isResting {
-            HStack(spacing: 8) {
+            ButtonRow {
                 ZStack {
                     if run.timeUp == nil {
                         addMinute.transition(.swap(reduceMotion))
@@ -338,19 +338,19 @@ struct RunButtons: View {
                         ConfirmButton(task: task).transition(.swap(reduceMotion))
                     }
                 }
-                Button("Start now") { withAnimation(.smooth) { model.startNext(after: task.id) } }
+                Button("Start now") { withAnimation(.move()) { model.startNext(after: task.id) } }
                     .buttonStyle(MorphButtonStyle(kind: run.timeUp == nil ? .main : .tonal))
                     .accessibilityLabel("Start \(run.next?.name ?? "") now")
                     .accessibilityIdentifier("startNext")
             }
             .transition(.swap(reduceMotion))
         } else {
-            HStack(spacing: 8) {
+            ButtonRow {
                 addMinute
-                Button("Done") { withAnimation(.smooth) { model.finish(task.id) } }
+                Button("Done") { withAnimation(.move()) { model.finish(task.id) } }
                     .buttonStyle(MorphButtonStyle())
                     .accessibilityIdentifier("done")
-                Button("Skip") { withAnimation(.smooth) { model.startNext(after: task.id) } }
+                Button("Skip") { withAnimation(.move()) { model.startNext(after: task.id) } }
                     .buttonStyle(MorphButtonStyle(kind: .tonal))
                     .frame(maxWidth: 104)
             }
@@ -361,7 +361,7 @@ struct RunButtons: View {
 
 private extension RunButtons {
     var addMinute: some View {
-        Button("+1 min") { withAnimation(.smooth) { model.addMinute(to: task.id) } }
+        Button("+1 min") { withAnimation(.move()) { model.addMinute(to: task.id) } }
             .buttonStyle(MorphButtonStyle(kind: .tonal))
             .accessibilityLabel("Add 1 minute")
             .frame(maxWidth: 104)
@@ -374,7 +374,7 @@ private struct ConfirmButton: View {
     let task: RoutineTask
 
     var body: some View {
-        Button("I did it") { withAnimation(.smooth) { model.finish(task.id) } }
+        Button("I did it") { withAnimation(.move()) { model.finish(task.id) } }
             .buttonStyle(MorphButtonStyle())
             .accessibilityLabel("I did it: \(task.name)")
             .accessibilityIdentifier("confirm")
@@ -403,7 +403,7 @@ private struct TaskDots: View {
                     .transition(.pop(reduceMotion))
             }
         }
-        .animation(.smooth, value: window)
+        .animation(.move(), value: window)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Task \(run.index + 1) of \(run.tasks.count), \(run.finished.count) done")
     }
@@ -425,7 +425,7 @@ private struct DoneBadge: View {
             .rotationEffect(.degrees(isSet || awaitsSun ? 0 : -80))
             .scaleEffect(isSet ? 1 : 0.5)
             .opacity(isSet || !awaitsSun ? 1 : 0)
-            .onAppear { withAnimation(awaitsSun ? .spring(duration: 0.6, bounce: 0.45).delay(SunLeap.landing - 0.06) : .spring(duration: 0.8, bounce: 0.4).delay(0.15)) { isHere = true } }
+            .onAppear { withAnimation(awaitsSun ? .move(0.6, bounce: 0.45).delay(SunLeap.landing - 0.06) : .move(0.8, bounce: 0.4).delay(0.15)) { isHere = true } }
             .onGeometryChange(for: CGPoint.self) { CGPoint(x: $0.frame(in: .global).midX, y: $0.frame(in: .global).midY) } action: { model.badgeSpot = Spot(Double($0.x), Double($0.y)) }
     }
 }
@@ -448,7 +448,7 @@ private struct SummaryTop: View {
             Spacer(minLength: 24)
             DoneBadge(awaitsSun: awaitsSun)
             Text(title).font(.title.weight(.semibold)).foregroundStyle(Palette.ink).padding(.top, 8).accessibilityAddTraits(.isHeader)
-            BigNumber(text: "\(run.finished.count) of \(run.tasks.count)", size: 84).animation(.snappy(duration: 0.3), value: run.finished.count)
+            BigNumber(text: "\(run.finished.count) of \(run.tasks.count)", size: 84).animation(.move(0.3, bounce: 0.15), value: run.finished.count)
             Text(run.timeUp == nil ? (run.tasks.count == 1 ? "task finished" : "tasks finished") : "Time's up for \(run.current.name)").foregroundStyle(Palette.ink.opacity(0.8))
             Spacer(minLength: 96)
         }
@@ -465,17 +465,17 @@ private struct SummaryBottom: View {
     var body: some View {
         VStack(spacing: 24) {
             TaskDots(run: run)
-            HStack(spacing: 8) {
+            ButtonRow {
                 ZStack {
                     if run.timeUp == nil {
-                        Button("Start again") { withAnimation(.smooth(duration: 0.5)) { model.leaveResult(startsAgain: true) } }
+                        Button("Start again") { withAnimation(.move(0.5)) { model.leaveResult(startsAgain: true) } }
                             .buttonStyle(MorphButtonStyle(kind: .tonal))
                             .transition(.swap(reduceMotion))
                     } else {
                         ConfirmButton(task: run.current).transition(.swap(reduceMotion))
                     }
                 }
-                Button("Close") { withAnimation(.smooth(duration: 0.5)) { model.leaveResult() } }.buttonStyle(MorphButtonStyle(kind: run.timeUp == nil ? .main : .tonal))
+                Button("Close") { withAnimation(.move(0.5)) { model.leaveResult() } }.buttonStyle(MorphButtonStyle(kind: run.timeUp == nil ? .main : .tonal))
             }
         }
     }
@@ -567,7 +567,7 @@ private struct StartBottom: View {
                 if tasks.isEmpty {
                     Button("Add a task") { model.sheet = .newTask }.buttonStyle(MorphButtonStyle()).transition(.swap(reduceMotion))
                 } else {
-                    Button(isDone ? "Start again" : "Start") { withAnimation(.smooth(duration: 0.5)) { model.startRoutine() } }
+                    Button(isDone ? "Start again" : "Start") { withAnimation(.move(0.5)) { model.startRoutine() } }
                         .buttonStyle(MorphButtonStyle(kind: isDone ? .tonal : .main))
                         // The strongest thing on the page. It steps back while a card is open, or its ends would stick out beside it.
                         .opacity(model.openTask == nil ? 1 : 0.3)
@@ -582,7 +582,7 @@ private struct StartBottom: View {
                         .transition(.swap(reduceMotion))
                 }
             }
-            if model.hasSeveralRoutines { RoutineLine().transition(.settle(reduceMotion)) }
+            if model.hasSeveralRoutines { RoutineLine().arrives(1).transition(.settle(reduceMotion)) }
             if asksForTime || model.notificationsBlocked || water(in: tasks) != nil || model.data.trackedTask != nil {
                 VStack(spacing: 12) {
                     if let track = model.data.track, let task = model.data.trackedTask {
@@ -603,13 +603,13 @@ private struct StartBottom: View {
             // Each routine has its own list. One takes the place of the other.
             ZStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 28) {
-                    if !tasks.isEmpty { list(of: tasks, canMove: tasks.count > 1 || others.count > 1).transition(.settle(reduceMotion)) }
+                    if !tasks.isEmpty { list(of: tasks, canMove: tasks.count > 1 || others.count > 1).arrives(3).transition(.settle(reduceMotion)) }
                     if !others.isEmpty { OtherDays(tasks: others, isMoving: isMoving).transition(.settle(reduceMotion)) }
                 }
                 .id(routine.id)
                 .transition(.swap(reduceMotion))
             }
-            if !model.hasSeveralRoutines, !tasks.isEmpty || !others.isEmpty { AddRoutineRow().transition(.settle(reduceMotion)) }
+            if !model.hasSeveralRoutines, !tasks.isEmpty || !others.isEmpty { AddRoutineRow().arrives(4).transition(.settle(reduceMotion)) }
             if !model.events.isEmpty { EventList().transition(.settle(reduceMotion)) }
             if model.data.suggestsPresets { PresetSuggestions().transition(.settle(reduceMotion)) }
         }

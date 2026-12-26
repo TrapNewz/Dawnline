@@ -69,7 +69,7 @@ struct Rows<Content: View>: View {
         VStack(spacing: corners.gap) { content }
             // One card behind them, so that no hole opens up while a row comes or goes.
             .background { if corners.joinsRows { CornerShape(corners.card()).fill(Palette.card(fill, on: ground)).overlay { if isInk { CornerShape(corners.card()).strokeBorder(Palette.hairline, lineWidth: 1) } }.opacity(isThere || !awaitsFirst ? 1 : 0) } }
-            .onAppear { if awaitsFirst { withAnimation(.smooth(duration: 0.2).delay(0.4)) { isThere = true } } else { isThere = true } }
+            .onAppear { if awaitsFirst { withAnimation(.move(0.2).delay(0.4)) { isThere = true } } else { isThere = true } }
     }
 }
 
@@ -133,16 +133,18 @@ private struct OneCard: ViewModifier {
 
 private struct OnCard: ViewModifier {
     @Environment(\.corners) private var corners
+    @Environment(\.isPressed) private var isPressed
     @Environment(\.cardGround) private var ground
     let fill: Color
 
-    func body(content: Content) -> some View { content.background(Palette.card(fill, on: ground), in: CornerShape(corners.card())).inkOutline() }
+    func body(content: Content) -> some View { content.background(Palette.card(fill, on: ground), in: CornerShape(Appearance.shared.motion.card(corners.card(), isPressed: isPressed))).inkOutline() }
 }
 
 private struct InkOutline: ViewModifier {
     @Environment(\.corners) private var corners
+    @Environment(\.isPressed) private var isPressed
 
     func body(content: Content) -> some View {
-        content.overlay { if Appearance.shared.isInk { CornerShape(corners.card()).strokeBorder(Palette.hairline, lineWidth: 1).allowsHitTesting(false).accessibilityHidden(true) } }
+        content.overlay { if Appearance.shared.isInk { CornerShape(Appearance.shared.motion.card(corners.card(), isPressed: isPressed)).strokeBorder(Palette.hairline, lineWidth: 1).allowsHitTesting(false).accessibilityHidden(true) } }
     }
 }

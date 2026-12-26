@@ -88,7 +88,7 @@ struct DayRoutineEditor: View {
     private var startTime: some View {
         VStack(alignment: .leading, spacing: 10) {
             Rows {
-                Toggle("Start time", isOn: $hasTime.animation(.smooth))
+                Toggle("Start time", isOn: $hasTime.animation(.move()))
                     .padding(.horizontal, 18)
                     .frame(minHeight: 56)
                     .tile(0, of: hasTime ? 2 : 1)
@@ -160,7 +160,7 @@ struct DayRoutineList: View {
                 Text(model.data.usesProfiles ? "These are the routines of \(profile.name). Each profile has its own." : "For the morning, the gym, the evening or anything else. Each routine has its own tasks and start time.")
             }
         }
-        .animation(.smooth, value: model.data.moreRoutines)
+        .animation(.move(), value: model.data.moreRoutines)
         .navigationTitle("Routines")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editing) { DayRoutineEditor(routine: $0, profile: $0.profile) }

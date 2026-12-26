@@ -115,7 +115,7 @@ struct AppIconPage: View {
     }
 
     private var moreButton: some View {
-        Button { withAnimation(.smooth(duration: 0.35)) { showsMore.toggle() } } label: {
+        Button { withAnimation(.move(0.35)) { showsMore.toggle() } } label: {
             HStack {
                 Text(showsMore ? "Show fewer icons" : "Show more icons").font(.body.weight(.medium)).foregroundStyle(Palette.ink)
                 Spacer()
@@ -125,7 +125,7 @@ struct AppIconPage: View {
             .frame(minHeight: 58)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .tapStyle(0.94)
         .accessibilityIdentifier("moreIcons")
     }
 
@@ -173,7 +173,7 @@ struct AppIconPage: View {
             .overlay { CornerShape(corners.card()).strokeBorder(Palette.tick, lineWidth: on ? 2.5 : 0) }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .tapStyle(0.94)
         .modifier(IconLabel(icon: icon, isOn: on, isChanging: changing == icon))
     }
 
@@ -184,7 +184,7 @@ struct AppIconPage: View {
             defer { changing = nil }
             do {
                 try await UIApplication.shared.setAlternateIconName(icon.alternateName)
-                withAnimation(.spring(duration: 0.35, bounce: 0.3)) { current = icon }
+                withAnimation(.move(0.35, bounce: 0.3)) { current = icon }
             } catch {
                 failed = true
             }

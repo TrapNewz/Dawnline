@@ -110,8 +110,8 @@ struct SkyCrystal: View {
             .position(x: geo.size.width * (isRight ? 0.8 : 0.2), y: isUp ? -34 : 110)
             .opacity(isUp ? 1 : 0)
         }
-        .animation(reduceMotion ? .easeInOut(duration: 0.3) : .smooth(duration: 1.1), value: isUp)
-        .animation(.smooth(duration: 1.1), value: isRight)
+        .animation(reduceMotion ? .easeInOut(duration: 0.3) : .move(1.1), value: isUp)
+        .animation(.move(1.1), value: isRight)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

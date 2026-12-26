@@ -181,6 +181,8 @@ extension TestSupport {
             if arguments.contains("-tracked") { data.finishTrack(now: now.addingTimeInterval(4)) }
         }
         // "-corners leaf" starts in that style.
+        // "-moves expressive" starts with that kind of animation.
+        if let place = arguments.firstIndex(of: "-moves"), let style = arguments.dropFirst(place + 1).first.flatMap(MotionStyle.init) { data.motion = style }
         if let place = arguments.firstIndex(of: "-corners"), let style = arguments.dropFirst(place + 1).first.flatMap(CornerStyle.init) { data.corners = style }
 
         if let level {

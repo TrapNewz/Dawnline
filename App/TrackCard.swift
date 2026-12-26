@@ -69,7 +69,7 @@ struct TrackCard: View {
                     TimelineView(.periodic(from: track.start, by: 1)) { now in
                         let seconds = track.seconds(at: now.date)
                         BigNumber(text: QuickTask.clock(Double(seconds)), size: 88, countsDown: false)
-                            .animation(reduceMotion || TestSupport.isCalm ? nil : .snappy(duration: 0.3), value: seconds)
+                            .animation(reduceMotion || TestSupport.isCalm ? nil : .move(0.3, bounce: 0.15), value: seconds)
                             .accessibilityLabel(Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide)))
                             .accessibilityAddTraits(track.isDone ? [] : .updatesFrequently)
                             .accessibilityIdentifier("trackClock")
