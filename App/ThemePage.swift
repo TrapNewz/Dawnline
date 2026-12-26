@@ -208,7 +208,8 @@ private struct LivingPicture: View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: isCalm)) { time in
             let seconds = isCalm ? 2 : time.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 72_000), turn = Int(seconds / Self.stay), now = Wallpaper.allCases[turn % 4], light = Color(hex: now.accent)
             ZStack {
-                ForEach(Wallpaper.allCases, id: \.self) { WallpaperScene(wallpaper: $0, seconds: seconds, dawn: 0.5).opacity($0 == now ? 1 : 0) }
+                // Only the one that can be seen is painted, and for a moment the one it takes over from.
+                WallpaperScene(wallpaper: now, seconds: seconds, dawn: 0.5).id(now).transition(.opacity)
                 VStack(spacing: 0) {
                     Text("2:36").font(.system(size: 29, weight: .light)).monospacedDigit().foregroundStyle(.white).padding(.top, 50)
                     Spacer()
