@@ -519,3 +519,4 @@ extension Rectangle: InsettableShape { nonisolated public func inset(by amount: 
 extension Toggle where L == AnyV { public init(_ c: ToggleStyleConfiguration) {} }
 public struct SwitchToggleStyle: ToggleStyle { public func makeBody(configuration: Configuration) -> some View { AnyV() } }
 extension ToggleStyle where Self == SwitchToggleStyle { public static var `switch`: SwitchToggleStyle { .init() } }
+extension GraphicsContext { public mutating func rotate(by a: Angle) {} }

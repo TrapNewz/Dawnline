@@ -62,7 +62,7 @@ struct FolderGroup: View {
         .padding(.vertical, 9)
         .background {
             // What is in the folder comes out from behind this. Open, it has a glow in the colour of the folder.
-            Palette.card(Palette.tile, on: ground)
+            if ground != .wallpaper { Palette.card(Palette.tile, on: ground) }
             LinearGradient(colors: [folder.tint.ink.opacity(0.1), folder.tint.ink.opacity(0)], startPoint: .top, endPoint: .bottom).opacity(folder.isOpen ? 1 : 0)
         }
         .contextMenu { menu }

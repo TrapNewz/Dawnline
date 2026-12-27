@@ -52,6 +52,8 @@ struct CornerShape: InsettableShape {
 extension EnvironmentValues {
     /// The style someone chose. Every card and button follows it.
     @Entry var corners = CornerStyle.smooth
+    /// A row that has the card behind it already.
+    @Entry var liesInRows = false
 }
 
 /// Rows that belong together: all on one card, or each on its own. The chosen corners decide that.
@@ -67,8 +69,9 @@ struct Rows<Content: View>: View {
     var body: some View {
         let isInk = Appearance.shared.isInk
         VStack(spacing: corners.gap) { content }
+            .environment(\.liesInRows, true)
             // One card behind them, so that no hole opens up while a row comes or goes.
-            .background { if corners.joinsRows { CornerShape(corners.card()).fill(Palette.card(fill, on: ground)).overlay { if isInk { CornerShape(corners.card()).strokeBorder(Palette.hairline, lineWidth: 1) } }.opacity(isThere || !awaitsFirst ? 1 : 0) } }
+            .background { if corners.joinsRows { Group { if ground == .wallpaper { WindowGlass(shape: CornerShape(corners.card())) } else { CornerShape(corners.card()).fill(Palette.card(fill, on: ground)) } }.overlay { if isInk { CornerShape(corners.card()).strokeBorder(Palette.hairline, lineWidth: 1) } }.opacity(isThere || !awaitsFirst ? 1 : 0) } }
             .onAppear { if awaitsFirst { withAnimation(.move(0.2).delay(0.4)) { isThere = true } } else { isThere = true } }
     }
 }
@@ -92,6 +95,7 @@ extension View {
 
 private struct Tile: ViewModifier {
     @Environment(\.corners) private var corners
+    @Environment(\.liesInRows) private var liesInRows
     @Environment(\.cardGround) private var ground
     let index: Int
     let count: Int
@@ -107,7 +111,13 @@ private struct Tile: ViewModifier {
         let isAlone = isDone && corners == .stacked
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.card(isInside && isLifted ? Palette.quiet : fill, on: ground), in: CornerShape(isInside || isAlone ? corners.card(isInside: isInside) : corners.card(index, of: count)))
+            .background {
+                let shape = CornerShape(isInside || isAlone ? corners.card(isInside: isInside) : corners.card(index, of: count))
+                if ground != .wallpaper { shape.fill(Palette.card(isInside && isLifted ? Palette.quiet : fill, on: ground)) }
+                else if isLifted { shape.fill(Palette.sheet) }
+                // Glass on glass would be darker than the rest.
+                else if !isInside, !(liesInRows && corners.joinsRows) { WindowGlass(shape: shape, hasRim: count == 1 || !corners.joinsRows) }
+            }
             // The lines of that look have cards that are barely lighter than the page, so each has a rim.
             .overlay { if isInk, !corners.joinsRows, !isInside { CornerShape(isAlone ? corners.card() : corners.card(index, of: count)).strokeBorder(Palette.hairline, lineWidth: 1).allowsHitTesting(false).accessibilityHidden(true) } }
             .overlay(alignment: .bottom) {
@@ -125,7 +135,7 @@ private struct OneCard: ViewModifier {
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.card(Palette.tile, on: ground))
+            .background { if ground == .wallpaper { WindowGlass(shape: CornerShape(corners.card())) } else { Palette.card(Palette.tile, on: ground) } }
             .clipShape(CornerShape(corners.card()))
             .inkOutline()
     }
@@ -137,7 +147,7 @@ private struct OnCard: ViewModifier {
     @Environment(\.cardGround) private var ground
     let fill: Color
 
-    func body(content: Content) -> some View { content.background(Palette.card(fill, on: ground), in: CornerShape(Appearance.shared.motion.card(corners.card(), isPressed: isPressed))).inkOutline() }
+    func body(content: Content) -> some View { content.lies(on: ground, fill: fill, in: CornerShape(Appearance.shared.motion.card(corners.card(), isPressed: isPressed))).inkOutline() }
 }
 
 private struct InkOutline: ViewModifier {
