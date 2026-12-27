@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.6.0
+
+- Switch automatically, under Settings > Routine: you decide how the app goes from one routine to the next. Off stays with the one you picked. By start time brings up a routine an hour before it starts, as before. Smart learns when you really start each one, on weekdays and at weekends, also without a start time.
+- The page shows when each routine of today comes up, and what Smart has learned so far. It never leaves your iPhone.
+- A routine you picked yourself now stays until the time of the next one comes. Before, the app could go back after ten minutes.
+
 ## 3.5.0
 
 - Docks: choose what your tabs lie on, under Settings > Dock. Liquid Glass stays as it is, and there are three docks without glass. Switcher has small symbols and a mark that goes from one to the next, Icons has coloured ones that grow under your finger, and in Names the open tab is wide and says what it is.

@@ -99,7 +99,7 @@ private let main = RoutineProfile.mainID
     @Test func eachIsDoneOnItsOwn() {
         var (data, _, evening) = sample()
         data.run = RoutineRun(tasks: data.tasks(in: evening), now: at(21))
-        data.noteStart(of: evening, at: at(21))
+        data.noteStart(of: evening, at: at(21), calendar: calendar)
         #expect(data.run?.routine == evening)
         #expect(data.lastStart == at(21))
         for task in data.tasks(in: evening) {
@@ -117,11 +117,11 @@ private let main = RoutineProfile.mainID
         var (data, _, evening) = sample()
         data.morning.startsOnOpen = true
         #expect(data.startsOnOpening(at: at(7, 10), calendar: calendar))
-        data.noteStart(of: main, at: at(7, 10))
+        data.noteStart(of: main, at: at(7, 10), calendar: calendar)
         #expect(!data.startsOnOpening(at: at(7, 20), calendar: calendar))
         #expect(data.startsOnOpening(at: at(21), calendar: calendar))
         #expect(now(data, at(21)) == evening)
-        data.noteStart(of: evening, at: at(21))
+        data.noteStart(of: evening, at: at(21), calendar: calendar)
         #expect(!data.startsOnOpening(at: at(21, 5), calendar: calendar))
     }
 
@@ -146,11 +146,11 @@ private let main = RoutineProfile.mainID
 
     @Test func startingOneEarlyLeavesTheOthers() {
         var (data, _, evening) = sample()
-        data.noteStart(of: evening, at: at(20))
+        data.noteStart(of: evening, at: at(20), calendar: calendar)
         let today = starts(data, at(20, 1)).filter { if case .at(let date) = $0.trigger { calendar.isDate(date, inSameDayAs: at(20)) } else { false } }
         #expect(today.isEmpty, "it is going already")
         #expect(starts(data, at(20, 1)).contains { $0.trigger == .at(at(21, day: 30)) })
-        data.noteStart(of: main, at: at(6))
+        data.noteStart(of: main, at: at(6), calendar: calendar)
         data.morning.lastAnswer = nil
         #expect(starts(data, at(6, 30)).contains { $0.trigger == .at(at(7, day: 30)) })
     }
@@ -193,9 +193,9 @@ private let main = RoutineProfile.mainID
     @Test func gettingUpIsAboutTheFirstOne() {
         var (data, _, evening) = sample()
         #expect(data.upNotice(at: at(6, 50), calendar: calendar)?.body.contains("Stretch is first, 11 min") == true)
-        data.noteStart(of: evening, at: at(0, 30))
+        data.noteStart(of: evening, at: at(0, 30), calendar: calendar)
         #expect(data.upNotice(at: at(6, 50), calendar: calendar) != nil)
-        data.noteStart(of: main, at: at(6, 40))
+        data.noteStart(of: main, at: at(6, 40), calendar: calendar)
         #expect(data.upNotice(at: at(6, 50), calendar: calendar) == nil)
     }
 

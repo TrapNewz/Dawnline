@@ -121,6 +121,33 @@ import Testing
         #expect(model.run?.routine == RoutineProfile.mainID)
     }
 
+    @Test func aPickIsKept() {
+        let model = model()
+        model.show(evening.id)
+        #expect(model.data.routinePick?.routine == evening.id)
+        // Opened again later, it still is the one.
+        let later = AppModel(data: model.data, reminders: SampleReminders(), events: SampleEvents())
+        #expect(later.todaysRoutine.id == evening.id)
+        later.show(RoutineProfile.mainID)
+        #expect(later.data.routinePick == nil && later.todaysRoutine.id == RoutineProfile.mainID)
+    }
+
+    @Test func offStaysAlsoForAShortcut() {
+        let model = model()
+        model.show(evening.id)
+        model.setSwitching(.off)
+        #expect(model.todaysRoutine.id == evening.id)
+        model.startRoutineForNow()
+        #expect(model.run?.routine == evening.id && model.data.routineStarts.map(\.routine) == [evening.id], "every start is something to learn from")
+    }
+
+    @Test func aLookAtOneThatIsDoneIsNoPick() {
+        let model = model(over: true)
+        model.leaveResult()
+        model.show(RoutineProfile.mainID)
+        #expect(model.todaysRoutine.id == RoutineProfile.mainID && model.data.routinePick == nil)
+    }
+
     @Test func afterOneTheNextIsShown() {
         let model = model(over: true)
         model.leaveResult()

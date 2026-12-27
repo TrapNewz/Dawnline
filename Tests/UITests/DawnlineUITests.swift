@@ -2666,6 +2666,31 @@ final class DawnlineUITests: XCTestCase {
     }
 
     /// Each new routine is the one that is shown, in the row over Start as well as in the list. Once, the row kept the name of the old one.
+    func testSwitchingAutomatically() {
+        launch("-routines", "-learned")
+        openSettings("Routine", "Switch automatically")
+        XCTAssertTrue(app.buttons["switching byTime"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["switching byTime"].isSelected, "as it always was")
+        let evening = app.descendants(matching: .any)["comes up Evening"].firstMatch
+        XCTAssertTrue(evening.label.contains("Starts at"), evening.label)
+        shot("S0 by start time")
+        app.buttons["switching smart"].tap()
+        for _ in 0..<10 where !evening.label.contains("You usually start") { Thread.sleep(forTimeInterval: 0.3) }
+        XCTAssertTrue(evening.label.contains("You usually start"), evening.label)
+        shot("S1 smart")
+        app.buttons["switching off"].tap()
+        XCTAssertTrue(evening.waitForNonExistence(timeout: 5), "nothing comes up by itself")
+        shot("S2 off")
+        app.navigationBars["Switch automatically"].buttons["Done"].tap()
+        // With Off, a pick is all that counts, whatever time it is.
+        opensRoutines()
+        app.buttons["routine Evening"].tap()
+        XCTAssertTrue(switcher.waitForExistence(timeout: 5))
+        for _ in 0..<10 where switcher.value as? String != "Evening" { Thread.sleep(forTimeInterval: 0.3) }
+        XCTAssertEqual(switcher.value as? String, "Evening")
+        shot("S3 picked by hand")
+    }
+
     func testANewRoutineIsShownAtOnce() {
         launch()
         for (name, first) in [("Wind down", "Tidy up"), ("Study session", "Tidy the desk"), ("Tidy home", "Make the bed"), ("Calm morning", "Make tea")] {

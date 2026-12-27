@@ -103,12 +103,25 @@ extension AppData {
     /// The routine that fits the time: the latest that is due and not done, so a morning that was missed doesn't stand in the way of the evening.
     /// When everything that is due is done, the last of those stays until the next one's time comes.
     public func routineForNow(at now: Date, calendar: Calendar) -> DayRoutine {
-        let all = routines(on: now, calendar: calendar), planned = all.filter { !tasks(in: $0.id, on: now, calendar: calendar).isEmpty }
+        let all = inSwitchOrder(routines(on: now, calendar: calendar), on: now, calendar: calendar), planned = all.filter { !tasks(in: $0.id, on: now, calendar: calendar).isEmpty }
         let left = planned.filter { routineResult(of: $0.id, on: now, calendar: calendar) == nil }
-        func isDue(_ routine: DayRoutine) -> Bool { start(of: routine, on: now, calendar: calendar).map { now >= $0.addingTimeInterval(-Self.ahead) } ?? false }
+        func time(_ routine: DayRoutine) -> Date? {
+            switchTime(of: routine, on: now, calendar: calendar).flatMap { calendar.date(bySettingHour: $0 / 60, minute: $0 % 60, second: 0, of: now) }
+        }
+        func isDue(_ routine: DayRoutine) -> Bool { time(routine).map { now >= $0.addingTimeInterval(-Self.ahead) } ?? false }
         if let due = left.last(where: isDue) { return due }
-        if let free = left.first(where: { $0.minutes == nil }) { return free }
+        if let free = left.first(where: { switchTime(of: $0, on: now, calendar: calendar) == nil }) { return free }
         return planned.last { !left.contains($0) } ?? left.first ?? all[0]
+    }
+
+    /// By the time that decides. Only Smart can put them in another order than the day has.
+    private func inSwitchOrder(_ all: [DayRoutine], on day: Date, calendar: Calendar) -> [DayRoutine] {
+        guard switching == .smart else { return all }
+        var sorted = all
+        let places = all.indices.filter { switchTime(of: all[$0], on: day, calendar: calendar) != nil }
+        let timed = places.map { (place: $0, time: switchTime(of: all[$0], on: day, calendar: calendar) ?? 0) }.sorted { ($0.time, $0.place) < ($1.time, $1.place) }
+        for (place, next) in zip(places, timed) { sorted[place] = all[next.place] }
+        return sorted
     }
 
     /// The next one today that is not done. For the words under a routine that is.
@@ -149,7 +162,10 @@ extension AppData {
         }
     }
 
-    public mutating func noteStart(of id: UUID, at now: Date) { note(id) { start, _ in start = now } }
+    public mutating func noteStart(of id: UUID, at now: Date, calendar: Calendar) {
+        note(id) { start, _ in start = now }
+        learnStart(of: id, at: now, calendar: calendar)
+    }
 
     /// The app is open at `now`. Returns true when that answered a notification from today.
     @discardableResult
@@ -229,10 +245,14 @@ extension AppData {
         if run?.routine == id { run = nil }
         tasks.removeAll { ($0.profileID ?? RoutineProfile.mainID) == id }
         routineResults.removeAll { $0.profile == id }
+        routineStarts.removeAll { $0.routine == id }
+        if routinePick?.routine == id { routinePick = nil }
         moreRoutines.removeAll { $0.id == next.id }
         guard old.isFirst else { return }
         for index in tasks.indices where tasks[index].profileID == next.id { tasks[index].profileID = id == RoutineProfile.mainID ? nil : id }
         for index in routineResults.indices where routineResults[index].profile == next.id { routineResults[index].profile = id }
+        for index in routineStarts.indices where routineStarts[index].routine == next.id { routineStarts[index].routine = id }
+        if routinePick?.routine == next.id { routinePick?.routine = id }
         var profile = profile(id)
         (profile.routineName, profile.routineSymbol) = (next.name, next.symbol)
         if let minutes = next.minutes {
