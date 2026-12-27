@@ -4,18 +4,20 @@ import DawnlineCore
 /// Which routine the page shows, right over Start. Its button brings out all routines of today as cards.
 /// Only there once there are several.
 struct RoutineSwitch: View {
-    @Environment(AppModel.self) private var model
     @Environment(\.corners) private var corners
+    /// Both come from the page. When it looked them up itself, it once kept the old routine after a new one was made: it comes in at the very moment
+    /// the routine changes, and then missed the change that the page had seen.
+    let routine: DayRoutine
+    let detail: String
     @Binding var isOpen: Bool
 
     var body: some View {
-        let routine = model.todaysRoutine
         Button { withAnimation(.move(0.45, bounce: 0.12)) { isOpen.toggle() } } label: {
             HStack(spacing: 12) {
                 Badge(symbol: routine.symbol, size: 42, fill: Tint.orange.fill, ink: Tint.orange.ink)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(routine.name).font(.body.weight(.semibold)).foregroundStyle(Palette.ink)
-                    Text(model.detail(of: routine)).font(.subheadline).foregroundStyle(Palette.soft)
+                    Text(detail).font(.subheadline).foregroundStyle(Palette.soft)
                 }
                 .contentTransition(.opacity)
                 .multilineTextAlignment(.leading)
@@ -94,6 +96,9 @@ private struct CardLayout: Layout {
 struct RoutineCards: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let routines: [DayRoutine]
+    /// The one the page shows.
+    let shown: UUID
     /// Gets the one that was tapped.
     let choose: (DayRoutine) -> Void
     /// It lights up before the cards go, so that everyone sees what was picked.
@@ -103,13 +108,12 @@ struct RoutineCards: View {
         guard picked == nil else { return }
         withAnimation(.move(0.18)) { picked = routine.id }
         Task {
-            if routine.id != model.todaysRoutine.id { try? await Task.sleep(for: .seconds(0.16)) }
+            if routine.id != shown { try? await Task.sleep(for: .seconds(0.16)) }
             choose(routine)
         }
     }
 
     var body: some View {
-        let routines = model.todaysRoutines
         CardGrid {
             ForEach(Array(routines.enumerated()), id: \.element.id) { index, routine in
                 card(routine).arrives(index).transition(.pop(reduceMotion))
@@ -128,7 +132,7 @@ struct RoutineCards: View {
     }
 
     private func card(_ routine: DayRoutine) -> some View {
-        let isChosen = routine.id == picked ?? model.todaysRoutine.id, detail = model.detail(of: routine)
+        let isChosen = routine.id == picked ?? shown, detail = model.detail(of: routine)
         return Button { pick(routine) } label: { RoutineCard(symbol: routine.symbol, title: routine.name, detail: detail, kind: isChosen ? .chosen : .plain) }
             .buttonStyle(.press(0.96))
             .accessibilityLabel(routine.name)
