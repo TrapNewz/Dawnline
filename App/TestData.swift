@@ -116,6 +116,16 @@ extension TestSupport {
             }
             if arguments.contains("-morningDone") { data.routineResults = [data.finishedForToday(RoutineProfile.mainID, at: now, calendar: calendar)] }
         }
+        // With "-routines": both were started at another time than planned for four days, so Smart knows them.
+        if arguments.contains("-learned") {
+            let calendar = Calendar.current
+            for routine in data.moreRoutines {
+                for day in 1...4 {
+                    let start = calendar.date(byAdding: .day, value: -day, to: calendar.startOfDay(for: .now)) ?? .now
+                    data.noteStart(of: routine.id, at: start.addingTimeInterval(Double((routine.minutes ?? 600) + 40 + day) * 60), calendar: calendar)
+                }
+            }
+        }
         // Opened a moment after the start time.
         if arguments.contains("-morning") {
             let parts = calendar.dateComponents([.hour, .minute], from: now)

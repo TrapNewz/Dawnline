@@ -45,6 +45,22 @@ import Testing
         #expect((motion == .bounce) == (motion.hop(after: 0.15) > 10) && (motion == .pop) == (motion.swell(after: 0.1) < 0.7))
     }
 
+    @Test(arguments: DockMotion.allCases) func aDockNeverShrinksOnTheWay(motion: DockMotion) {
+        let names = [58.0, 43, 44, 61]
+        func layout(_ open: [Double]) -> DockLayout { DockLayout(style: .names, room: 362, names: names, open: open, extras: 1) }
+        func rest(_ tab: Int) -> DockLayout { layout((0..<4).map { $0 == tab ? 1 : 0 }) }
+        for old in 0..<4 {
+            for tab in 0..<4 where tab != old {
+                for step in 0...40 {
+                    let time = motion.length * Double(step) / 40
+                    let now = layout((0..<4).map { $0 == tab ? motion.opening(after: time) : $0 == old ? motion.closing(after: time) : 0 })
+                    #expect(now.width > min(rest(old).width, rest(tab).width) - 1, "from \(old) to \(tab) after \(time) s")
+                }
+            }
+        }
+        #expect(abs(rest(0).width - rest(0).plus - (rest(3).width - rest(3).plus)) < 0.01, "the plus is always as far from the right edge")
+    }
+
     @Test func symbolsChangeTheirColourUnderTheMark() {
         #expect(DockMark(at: 1).covers(1) == 1 && DockMark(at: 1).covers(0) == 0)
         #expect(abs(DockMark(at: 1.5).covers(1) - 0.5) < 0.001 && abs(DockMark(at: 1.5).covers(2) - 0.5) < 0.001)
