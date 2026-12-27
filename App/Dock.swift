@@ -56,6 +56,8 @@ private final class BlurView: UIVisualEffectView {
         end()
         effect = nil
         guard new > 0 else { return }
+        // Apple's screen tests wait a minute for this animation before every tap, and it never ends.
+        guard !TestSupport.hasStillBlur else { return effect = UIBlurEffect(style: .systemUltraThinMaterial) }
         let turned = UIViewPropertyAnimator(duration: 1, curve: .linear) { [weak self] in self?.effect = UIBlurEffect(style: .systemUltraThinMaterial) }
         turned.pausesOnCompletion = true
         turned.fractionComplete = CGFloat(new)
@@ -82,11 +84,13 @@ struct DockBacking<S: Shape>: View {
     @Environment(\.dockGround) private var ground
     @Environment(\.scenePhase) private var phase
     let shape: S
+    /// Off for a picture with nothing behind it.
+    var blurs = true
 
     var body: some View {
         let isInk = Appearance.shared.isInk
         ZStack {
-            if !isInk { BackdropBlur(strength: ground.strength, isActive: phase == .active) { shape.path(in: $0) } }
+            if !isInk, blurs { BackdropBlur(strength: ground.strength, isActive: phase == .active) { shape.path(in: $0) } }
             shape.fill(Palette.dock).opacity(isInk ? 1 : ground.tint)
             shape.stroke(isInk ? Palette.ink.opacity(0.3) : Palette.ink.opacity(0.13), lineWidth: 1)
         }
@@ -135,6 +139,7 @@ struct DockFace: View, Animatable {
     var isCalm = false
     /// In a picture nobody taps on the plus.
     var showsPlus = false
+    var blurs = true
 
     @State private var from: Double?
     @State private var since = Date.distantPast
@@ -179,7 +184,7 @@ struct DockFace: View, Animatable {
     private func picture(_ layout: DockLayout, _ mark: DockMark) -> some View {
         let height = CGFloat(DockLayout.height), bar = corners.button(height: DockLayout.height)
         return ZStack(alignment: .topLeading) {
-            DockBacking(shape: CornerShape(bar))
+            DockBacking(shape: CornerShape(bar), blurs: blurs)
             if style == .icons { icons(layout, mark) } else { row(layout, mark, inside: bar.inside(6)) }
             Palette.ink.opacity(0.18).frame(width: 1, height: 28).offset(x: layout.line, y: (height - 28) / 2)
             if showsPlus { Image(systemName: "plus").font(.system(size: 23, weight: .semibold)).foregroundStyle(Palette.tick).frame(width: 44, height: height).offset(x: layout.plus - 22) }

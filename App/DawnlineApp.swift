@@ -277,6 +277,8 @@ enum TestSupport {
     static let isOn = ProcessInfo.processInfo.arguments.contains("-uiTest")
     /// Nothing moves by itself, so screenshots can be compared. "-motion" is for filming.
     static let isCalm = isOn && !has("-motion")
+    /// The blur of a dock at full strength, without the animation that holds it in between. "-dockBlur" is for pictures of how strong it is.
+    static let hasStillBlur = isOn && !has("-dockBlur")
     /// Only the tests that look at the Dynamic Island put something there.
     static let hasIsland = !isOn || has("-island")
     /// Notifications stay off, except in the test that waits for one.
