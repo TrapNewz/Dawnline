@@ -1144,12 +1144,12 @@ final class DawnlineUITests: XCTestCase {
         for blur in ["0", "0.3", "1"] {
             launch("-living", "-todo", "-sorted", "-corners", "round", "-dock", "switcher", "-dockBlur", blur)
             XCTAssertTrue(app.buttons["To-do"].waitForExistence(timeout: 10))
-            shot("D8 blur \(blur)")
+            shot("D8 blur \(blur.replacingOccurrences(of: ".", with: ","))")
         }
     }
 
     func testMotionOfTheDocks() {
-        for (style, motion) in [("icons", "stretch"), ("names", "bounce"), ("switcher", "slide"), ("switcher", "pop"), ("names", "comet")] {
+        for (style, motion) in [("icons", "stretch"), ("names", "bounce"), ("switcher", "slide"), ("switcher", "pop"), ("names", "comet"), ("icons", "bounce"), ("icons", "pop")] {
             launch("-living", "-corners", "round", "-moves", "expressive", "-timers", "-motion", "-dock", style, "-dockMotion", motion)
             XCTAssertTrue(app.buttons["To-do"].waitForExistence(timeout: 10))
             Thread.sleep(forTimeInterval: 1)
