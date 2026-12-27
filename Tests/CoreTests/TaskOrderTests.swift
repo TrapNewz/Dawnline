@@ -77,4 +77,25 @@ import Testing
         old["editStyle"] = nil
         #expect(try JSONDecoder().decode(AppData.self, from: JSONSerialization.data(withJSONObject: old)).editStyle == .cards)
     }
+
+    /// When a row has landed, every row stands exactly where the new order puts it. So the list can change underneath without anything moving.
+    @Test(arguments: [0.0, 6]) func nothingMovesWhenTheNewOrderTakesOver(gap: Double) {
+        let heights = [62.0, 88, 62, 110, 74]
+        func tops(_ rows: [Int]) -> [Int: Double] {
+            var y = 0.0, all: [Int: Double] = [:]
+            for row in rows {
+                all[row] = y
+                y += heights[row] + gap
+            }
+            return all
+        }
+        let before = Array(heights.indices), old = tops(before)
+        for from in before {
+            for moved in stride(from: -420.0, through: 420, by: 7) {
+                let sliding = Sliding(from: from, moved: moved, heights: heights, gap: gap), new = tops(sliding.order(of: before))
+                for row in before { #expect(abs(old[row]! + sliding.landing(of: row) - new[row]!) < 0.001, "row \(row), slid \(from) by \(moved)") }
+                #expect(sliding.landing(of: from) == 0 || sliding.target != from)
+            }
+        }
+    }
 }

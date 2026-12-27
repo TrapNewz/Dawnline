@@ -72,6 +72,7 @@ struct RoutineFlow: View {
     @Environment(\.corners) private var corners
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.pageScroller) private var scroller
+    @Environment(\.cardGround) private var ground
     let tasks: [RoutineTask]
     let routine: UUID
     /// Only then are the grips there, so that nothing moves by accident.
@@ -84,6 +85,9 @@ struct RoutineFlow: View {
     /// The row under the finger moves with it at once. The others follow `shown`, which changes with an animation.
     @State private var held: Held?
     @State private var shown: Sliding?
+    /// Let go, and on its way to its place. Until it is there, the rows are still laid out in the order they had before:
+    /// if the list changed right away, one animation for the list and one for the row would have to cancel each other out, and they don't.
+    @State private var landing: Landing?
     /// The one that was moved last. It stays above the others until it has settled.
     @State private var top: UUID?
     @State private var places = Places()
@@ -101,27 +105,43 @@ struct RoutineFlow: View {
         var pull = 0.0
     }
 
+    private struct Landing: Equatable {
+        let id = UUID()
+        let before: [UUID]
+        let after: [UUID]
+    }
+
     /// Where the rows are. Not watched, so scrolling costs nothing.
     private final class Places { var frames: [UUID: CGRect] = [:] }
 
     private static var shift: Animation { .move(0.34, bounce: 0.16) }
 
+    /// The rows as they are laid out.
+    private var rows: [RoutineTask] {
+        guard let landing else { return tasks }
+        let byID = Dictionary(tasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return landing.before.compactMap { byID[$0] }
+    }
+
     var body: some View {
         VStack(spacing: corners.gap) {
-            ForEach(Array(tasks.enumerated()), id: \.element.id) { index, task in
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, task in
                 let isHeld = held?.id == task.id
                 row(task, at: index, isHeld: isHeld)
-                    .offset(y: isHeld ? held?.moved ?? 0 : shown?.offset(of: index) ?? 0)
+                    .offset(y: isHeld ? held?.moved ?? 0 : landing == nil ? shown?.offset(of: index) ?? 0 : shown?.landing(of: index) ?? 0)
                     .zIndex(task.id == top ? 1 : 0)
                     .transition(.settle(reduceMotion))
             }
         }
-        .background { if corners.joinsRows { CornerShape(corners.card()).fill(fill) } }
+        // One card behind them, so that no hole opens up where a row was.
+        .environment(\.liesInRows, true)
+        .background { if corners.joinsRows { if ground == .wallpaper { WindowGlass(shape: CornerShape(corners.card())) } else { CornerShape(corners.card()).fill(fill) } } }
         .sensoryFeedback(.selection, trigger: shown?.target)
         .sensoryFeedback(.impact(weight: .light), trigger: held?.id)
         // iOS can take the finger away without saying that the gesture ended.
         .onChange(of: isTouched) { if !isTouched { drop() } }
-        .onChange(of: tasks.map(\.id)) { if held != nil { (held, shown) = (nil, nil) } }
+        // Someone else changed the list, such as Obsidian.
+        .onChange(of: tasks.map(\.id)) { _, now in if landing.map({ $0.after != now }) ?? (held != nil) { (held, shown, landing, top) = (nil, nil, nil, nil) } }
         .onChange(of: isMoving) { if !isMoving { drop() } }
     }
 
@@ -150,7 +170,7 @@ struct RoutineFlow: View {
             .accessibilityIdentifier("task \(task.name)")
             if hasGrips { grip(task, at: index).transition(.pop(reduceMotion)) }
         }
-        .tile(isHeld ? 0 : shown?.place(of: index) ?? index, of: isHeld ? 1 : tasks.count, fill: fill, line: 72)
+        .tile(isHeld ? 0 : shown?.place(of: index) ?? index, of: isHeld ? 1 : tasks.count, isRaised: top == task.id, fill: fill, line: 72)
         .opensPage(task.id.uuidString, fill: fill)
         .shadow(color: .black.opacity(isHeld ? 0.16 : 0), radius: isHeld ? 14 : 0, y: isHeld ? 6 : 0)
         .scaleEffect(isHeld && !reduceMotion ? 1.025 : 1)
@@ -158,7 +178,9 @@ struct RoutineFlow: View {
     }
 
     private func grip(_ task: RoutineTask, at index: Int) -> some View {
-        Image(systemName: "line.3.horizontal")
+        // While a row lands, the list has its new order already.
+        let index = tasks.firstIndex { $0.id == task.id } ?? index
+        return Image(systemName: "line.3.horizontal")
             .font(.system(size: 16, weight: .semibold))
             .foregroundStyle(Palette.quietInk.opacity(held?.id == task.id ? 1 : 0.8))
             .frame(width: 48)
@@ -188,10 +210,10 @@ struct RoutineFlow: View {
 
     private func slide(_ task: RoutineTask, to finger: DragGesture.Value) {
         if held == nil {
+            land()
             guard let from = tasks.firstIndex(where: { $0.id == task.id }) else { return }
             let heights = tasks.map { Double(places.frames[$0.id]?.height ?? 62) }
-            top = task.id
-            withAnimation(Self.shift) { held = Held(id: task.id, from: from, heights: heights, scroll: scroller?.y ?? 0) }
+            withAnimation(Self.shift) { (self.top, held) = (task.id, Held(id: task.id, from: from, heights: heights, scroll: scroller?.y ?? 0)) }
         }
         guard held?.id == task.id else { return }
         held?.finger = Double(finger.translation.height)
@@ -223,12 +245,22 @@ struct RoutineFlow: View {
 
     private func drop() {
         guard let held else { return }
-        let now = Sliding(from: held.from, moved: held.moved, heights: held.heights, gap: corners.gap), order = now.order(of: tasks.map(\.id))
-        // One animation for all of it: the rows that made room are already where they belong, and must not move again.
-        withAnimation(Self.shift) {
-            if now.target != held.from, tasks.count == held.heights.count { model.change { $0.setOrder(order, in: routine) } }
-            (self.held, shown) = (nil, nil)
-        }
+        let before = tasks.map(\.id)
+        guard before.count == held.heights.count else { return withAnimation(Self.shift) { (self.held, shown, top) = (nil, nil, nil) } }
+        let now = Sliding(from: held.from, moved: held.moved, heights: held.heights, gap: corners.gap), new = Landing(before: before, after: now.order(of: before))
+        // It is saved at once. What can be seen follows as soon as the row is there.
+        landing = new
+        if now.target != held.from { model.change { $0.setOrder(new.after, in: routine) } }
+        withAnimation(Self.shift, completionCriteria: .removed) { (self.held, shown) = (nil, now) } completion: { if landing == new { land() } }
+    }
+
+    /// The rows are where the new order puts them, so nothing moves when it takes over.
+    private func land() {
+        guard landing != nil else { return }
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) { (landing, shown) = (nil, nil) }
+        withAnimation(.move(0.2)) { top = nil }
     }
 }
 
