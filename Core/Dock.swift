@@ -73,11 +73,11 @@ public enum DockMotion: String, Codable, CaseIterable, Sendable {
         return seconds < 0.1 ? 1 - 3.5 * seconds : 0.65 + 0.35 * Bezier.overshoot((seconds - 0.1) / 0.4)
     }
 
-    /// How far the new tab is open, from 0 to 1, where it gets wide.
+    /// How far the new tab is open, from 0 to 1, where it gets wide. It takes the room that the old one gives back, so the dock never gets narrower
+    /// than its plus needs. The comet finds an open place, and brings the colour and the name.
     public func opening(after seconds: Double) -> Double {
-        let start = self == .comet ? TabHop.lands - 0.12 : self == .pop ? 0.04 : 0
-        let part = (seconds - start) / 0.42
-        return self == .bounce ? min(1.08, Bezier.overshoot(part)) : Bezier.decelerate(part)
+        let opened = 1 - closing(after: seconds)
+        return self == .bounce ? max(opened, min(1.08, Bezier.overshoot(seconds / 0.42))) : opened
     }
 }
 
