@@ -2715,8 +2715,8 @@ final class DawnlineUITests: XCTestCase {
         XCTAssertTrue(evening.label.contains("Starts at"), evening.label)
         shot("S0 by start time")
         app.buttons["switching smart"].tap()
-        for _ in 0..<10 where !evening.label.contains("You usually start") { Thread.sleep(forTimeInterval: 0.3) }
-        XCTAssertTrue(evening.label.contains("You usually start"), evening.label)
+        for _ in 0..<10 where !evening.label.contains("Usually at") { Thread.sleep(forTimeInterval: 0.3) }
+        XCTAssertTrue(evening.label.contains("Usually at"), evening.label)
         shot("S1 smart")
         app.buttons["switching off"].tap()
         XCTAssertTrue(evening.waitForNonExistence(timeout: 5), "nothing comes up by itself")
@@ -3386,7 +3386,7 @@ final class DawnlineUITests: XCTestCase {
         let next = board.buttons["Start now"].firstMatch
         for _ in 0..<3 where !next.waitForExistence(timeout: patience / 3) {
             openIsland()
-            // A busy Mac can drop a tap before the app hears of it. Then the same button is still there, and someone would tap again.
+            // iOS stops the drawing after eleven seconds, and on a busy Mac it then keeps the old picture. The same button is still there, and with another tap the app sends the new state again.
             if done.waitForExistence(timeout: 5), !next.exists { done.tap() }
         }
         XCTAssertTrue(next.waitForExistence(timeout: 15), "the cooldown has begun")

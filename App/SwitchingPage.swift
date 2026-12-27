@@ -74,7 +74,7 @@ struct SwitchingPage: View {
 
     private func why(_ reason: AppData.SwitchReason) -> String {
         switch reason {
-        case .habit(let time): "You usually start at \(model.timeText(time))"
+        case .habit(let time): "Usually at \(model.timeText(time))"
         case .planned(let time): "Starts at \(model.timeText(time))"
         case .learning(1): "Still learning, one more start"
         case .learning(let missing): "Still learning, \(missing) more starts"
