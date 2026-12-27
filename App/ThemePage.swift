@@ -12,19 +12,22 @@ struct ThemePage: View {
 
     var body: some View {
         let isLarge = typeSize.isAccessibilitySize, look = model.data.look
-        let layout = isLarge ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+        let columns = isLarge ? 1 : 2, looks = Look.allCases
         ScrollView {
             VStack(spacing: 20) {
-                layout { ForEach(Look.allCases, id: \.self) { choice($0) } }
+                VStack(spacing: 14) {
+                    ForEach(Array(stride(from: 0, to: looks.count, by: columns)), id: \.self) { start in
+                        HStack(alignment: .top, spacing: 14) { ForEach(looks[start..<min(start + columns, looks.count)], id: \.self) { choice($0) } }
+                    }
+                }
                 Text(isLarge && look == .dawn ? "Your text is very large, so the pages look like Horizon. They have to scroll." : "The whole app changes at once, and so do its animations.")
                     .font(.subheadline)
                     .foregroundStyle(Palette.soft)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 18)
-                // The lines have no glass. They come in two colours instead.
+                // The lines come in two colours.
                 if look == .dawn { atNight }
                 if look == .ink || model.data.linesAtNight && look == .dawn { tones.padding(.top, 6) }
-                if model.look != .ink { GlassChoice().padding(.top, 6) }
             }
             .padding(16)
         }
@@ -53,7 +56,7 @@ struct ThemePage: View {
 
     private func choose(_ look: Look) {
         guard look != model.data.look else { return }
-        guard !reduceMotion, !TestSupport.isCalm, let spot = spots[look] else { return withAnimation(.smooth(duration: 0.3)) { model.change { $0.look = look } } }
+        guard !reduceMotion, !TestSupport.isCalm, let spot = spots[look] else { return withAnimation(.move(0.3)) { model.change { $0.look = look } } }
         ThemeDrop.spread(from: spot, line: look == .ink ? model.data.inkTone.shine : nil) { model.change { $0.look = look } }
     }
 
@@ -74,7 +77,7 @@ struct ThemePage: View {
     /// At night it can be seen at once, and spreads from the picture of the theme that comes.
     private func turn(_ isOn: Bool) {
         let look: Look = isOn ? .ink : .dawn
-        guard model.isDark, !model.isRunning, !reduceMotion, !TestSupport.isCalm, let spot = spots[look] else { return withAnimation(.smooth(duration: 0.3)) { model.change { $0.linesAtNight = isOn } } }
+        guard model.isDark, !model.isRunning, !reduceMotion, !TestSupport.isCalm, let spot = spots[look] else { return withAnimation(.move(0.3)) { model.change { $0.linesAtNight = isOn } } }
         ThemeDrop.spread(from: spot, line: isOn ? model.data.inkTone.shine : nil) { model.change { $0.linesAtNight = isOn } }
     }
 
@@ -111,7 +114,7 @@ struct ThemePage: View {
 
     private func choose(_ tone: InkTone) {
         guard tone != model.data.inkTone else { return }
-        guard !reduceMotion, !TestSupport.isCalm, let spot = toneSpots[tone] else { return withAnimation(.smooth(duration: 0.3)) { model.change { $0.inkTone = tone } } }
+        guard !reduceMotion, !TestSupport.isCalm, let spot = toneSpots[tone] else { return withAnimation(.move(0.3)) { model.change { $0.inkTone = tone } } }
         ThemeDrop.spread(from: spot, line: tone.shine) { model.change { $0.inkTone = tone } }
     }
 }
@@ -122,6 +125,7 @@ extension Look {
         case .dawn: "Original"
         case .classic: "Horizon"
         case .ink: "Lines"
+        case .living: "Living"
         }
     }
 
@@ -130,6 +134,7 @@ extension Look {
         case .dawn: "Night turns into day"
         case .classic: "The sun crosses the sky"
         case .ink: "Your time rises in lines"
+        case .living: "Glass over moving pictures"
         }
     }
 }
@@ -173,7 +178,7 @@ private struct ThemeCard: View {
     var body: some View {
         let shape = CornerShape(corners.card())
         VStack(spacing: 12) {
-            ThemePicture(look: look)
+            if look == .living { LivingPicture() } else { ThemePicture(look: look) }
             VStack(spacing: 3) {
                 HStack(spacing: 5) {
                     Text(look.title).font(.callout.weight(.semibold)).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.7)
@@ -189,6 +194,35 @@ private struct ThemeCard: View {
         .background(Palette.tile, in: shape)
         .overlay { shape.strokeBorder(isOn ? Palette.tick : Palette.hairline, lineWidth: isOn ? 2.5 : Appearance.shared.isInk ? 1 : 0) }
         .contentShape(.rect)
+    }
+}
+
+/// The same for the theme with wallpapers. The next one comes every few seconds here, so that all of them can be seen.
+private struct LivingPicture: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private static let stay = 3.2
+
+    var body: some View {
+        let isCalm = reduceMotion || TestSupport.isCalm, shape = RoundedRectangle(cornerRadius: 23, style: .continuous)
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: isCalm)) { time in
+            let seconds = isCalm ? 2 : time.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 72_000), turn = Int(seconds / Self.stay), now = Wallpaper.allCases[turn % 4], light = Color(hex: now.accent)
+            ZStack {
+                // Only the one that can be seen is painted, and for a moment the one it takes over from.
+                WallpaperScene(wallpaper: now, seconds: seconds, dawn: 0.5).id(now).transition(.opacity)
+                VStack(spacing: 0) {
+                    Text("2:36").font(.system(size: 29, weight: .light)).monospacedDigit().foregroundStyle(.white).padding(.top, 50)
+                    Spacer()
+                    Capsule().fill(light).frame(width: 70, height: 17).padding(.bottom, 18)
+                }
+                RoundedRectangle(cornerRadius: 12, style: .continuous).trim(from: 0, to: 0.62).stroke(light, style: StrokeStyle(lineWidth: 2, lineCap: .round)).padding(.horizontal, 8).padding(.top, 26).padding(.bottom, 46)
+            }
+            .animation(.smooth(duration: 0.7), value: now)
+        }
+        .aspectRatio(98 / 204, contentMode: .fit)
+        .frame(maxWidth: 98)
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(Palette.ink.opacity(0.14), lineWidth: 1) }
+        .accessibilityHidden(true)
     }
 }
 
@@ -213,6 +247,7 @@ struct ThemePicture: View {
                 case .dawn: context.paintOriginal(round, width: Self.width, height: Self.height)
                 case .classic: context.paintHorizon(round, width: Self.width, height: Self.height)
                 case .ink: context.paintInk(round, width: Self.width, height: Self.height)
+                case .living: break
                 }
             }
         }

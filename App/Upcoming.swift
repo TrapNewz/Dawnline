@@ -59,6 +59,7 @@ struct PartTitle: View {
             Text(title).font(isInside ? .subheadline.weight(.semibold) : .title2.weight(.bold)).foregroundStyle(Palette.ink)
             if count > 0 { Text("\(count)").font((isInside ? Font.subheadline : .title3).weight(.semibold)).foregroundStyle(Palette.soft).contentTransition(.numericText()) }
         }
+        .readsOnWallpaper()
         // Smaller only when the largest text does not fit the width. It comes before everything beside it, or the number would be squeezed to nothing.
         .lineLimit(1)
         .minimumScaleFactor(0.6)
@@ -92,7 +93,7 @@ struct UpcomingSection: View {
                 title.zIndex(1)
                 VStack(spacing: 0) { days }.onOneCard().padding(.top, isOpen ? 10 : 0)
             } else {
-                title.background(Palette.card(Palette.tile, on: ground)).zIndex(1)
+                title.coversRows(on: ground).zIndex(1)
                 days
             }
         }
@@ -101,7 +102,7 @@ struct UpcomingSection: View {
     }
 
     private var title: some View {
-        Button { withAnimation(.spring(duration: 0.45, bounce: 0.18)) { model.toggleUpcoming(in: folder?.id) } } label: {
+        Button { withAnimation(.move(0.45, bounce: 0.18)) { model.toggleUpcoming(in: folder?.id) } } label: {
             PartTitle(part: .upcoming, count: left.count, isInside: folder != nil, next: isOpen ? nil : nextDay, saysNoFolder: saysNoFolder, isOpen: isOpen)
         }
         .buttonStyle(.press(0.98))
@@ -267,7 +268,7 @@ struct FoldingTitle: View {
     let toggle: () -> Void
 
     var body: some View {
-        Button { withAnimation(.spring(duration: 0.45, bounce: 0.18)) { toggle() } } label: {
+        Button { withAnimation(.move(0.45, bounce: 0.18)) { toggle() } } label: {
             HStack {
                 Text(title).sectionTitle()
                 Text("\(count)").foregroundStyle(Palette.soft).contentTransition(.numericText())
@@ -296,7 +297,7 @@ struct SectionMenu: View {
             Section("Show") {
                 ForEach(TodoPart.allCases, id: \.self) { part in
                     Toggle(isOn: Binding(get: { model.data.todoView.shows(part) }, set: { on in
-                        withAnimation(.smooth) { model.change { $0.todoView.show(part, on) } }
+                        withAnimation(.move()) { model.change { $0.todoView.show(part, on) } }
                     })) { Label(part.title, systemImage: part.symbol) }
                 }
             }
@@ -305,14 +306,14 @@ struct SectionMenu: View {
             if !model.data.folders.isEmpty, model.data.todoView.shows(.upcoming) {
                 Section {
                     Toggle(isOn: Binding(get: { model.data.todoView.keepsUpcomingInFolders }, set: { on in
-                        withAnimation(.smooth) { model.change { $0.todoView.keepsUpcomingInFolders = on } }
+                        withAnimation(.move()) { model.change { $0.todoView.keepsUpcomingInFolders = on } }
                     })) { Label("Upcoming inside folders", systemImage: "calendar.badge.clock") }
                 }
             }
             if !model.data.folders.isEmpty {
                 Section {
                     Toggle(isOn: Binding(get: { model.data.todoView.showsTags }, set: { on in
-                        withAnimation(.smooth) { model.change { $0.todoView.showsTags = on } }
+                        withAnimation(.move()) { model.change { $0.todoView.showsTags = on } }
                     })) { Label("Folder tags", systemImage: "tag") }
                 }
             }

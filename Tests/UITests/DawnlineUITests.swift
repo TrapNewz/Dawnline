@@ -448,7 +448,7 @@ final class DawnlineUITests: XCTestCase {
     /// For those who want one plain page instead of the cards.
     func testTheSimpleWayToEdit() {
         launch()
-        openSettings("Editing tasks")
+        openSettings("Routine", "Editing tasks")
         XCTAssertTrue(app.buttons["editing cards"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["editing cards"].isSelected, "the cards come first")
         shot("I2 ways to edit")
@@ -511,6 +511,16 @@ final class DawnlineUITests: XCTestCase {
 
     private static let styles = ["smooth", "stacked", "round", "crisp", "leaf", "cut"]
 
+    /// The bar, the mark of the chosen tab and the bin have the corners of everything else.
+    func testTheTabsFollowTheCorners() {
+        for style in Self.styles {
+            launch("-living", "-todo", "-corners", style)
+            app.buttons["Mark Call the dentist done"].tap()
+            XCTAssertTrue(app.buttons["To-do"].isSelected)
+            shot("HT tabs \(style)")
+        }
+    }
+
     func testChoosingCorners() {
         launch()
         openSettings("Corners")
@@ -543,6 +553,179 @@ final class DawnlineUITests: XCTestCase {
             app.buttons["addButton"].tap()
             XCTAssertTrue(app.buttons["save"].waitForExistence(timeout: 5))
             shot("M\(number) \(style) new to-do")
+        }
+    }
+
+    // MARK: Animations
+
+    /// Turns to a kind of animation, and stays on its page while everything around it changes.
+    private func moves(_ style: String) {
+        let choice = app.buttons["motion \(style)"]
+        XCTAssertTrue(choice.waitForExistence(timeout: 5), "\(style) is not there")
+        reach(choice)
+        choice.tap()
+        for _ in 0..<15 where !choice.isSelected { Thread.sleep(forTimeInterval: 0.3) }
+        XCTAssertTrue(choice.isSelected, "\(style) was not chosen")
+        XCTAssertTrue(app.navigationBars["Animations"].exists, "the page went away")
+    }
+
+    func testChoosingAnimations() {
+        for (number, look) in [["-light"], ["-ink", "-dark"]].enumerated() {
+            launch(look)
+            openSettings("Animations")
+            XCTAssertTrue(app.buttons["motion original"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["motion original"].isSelected, "this one comes first")
+            shot("X\(number)1 animations")
+            for style in ["snappy", "expressive"] { moves(style) }
+            shot("X\(number)2 expressive")
+            app.navigationBars["Animations"].buttons.firstMatch.tap()
+            XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Animations' AND label CONTAINS 'Expressive'")).firstMatch.waitForExistence(timeout: 5), "the row does not say it")
+            let last = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'About'")).firstMatch
+            XCTAssertTrue(last.isHittable && last.frame.maxY < app.frame.maxY - 20, "the list has to fit without scrolling")
+            shot("X\(number)3 settings")
+            // Its own rows open a page, and so do the rows of that page.
+            last.tap()
+            XCTAssertTrue(app.navigationBars["About"].waitForExistence(timeout: 5))
+            app.navigationBars["About"].buttons.firstMatch.tap()
+            let routine = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Routine'")).firstMatch
+            XCTAssertTrue(routine.waitForExistence(timeout: 5))
+            routine.tap()
+            XCTAssertTrue(app.navigationBars["Routine"].waitForExistence(timeout: 5))
+            turnOn("suggestsPresets")
+            turnOff("suggestsPresets")
+            shot("X\(number)4 switches")
+            app.collectionViews.buttons["Ready-made routines"].firstMatch.tap()
+            XCTAssertTrue(app.navigationBars["Ready-made routines"].waitForExistence(timeout: 5))
+            shot("X\(number)5 presets")
+            app.navigationBars["Ready-made routines"].buttons["Done"].tap()
+            XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 5))
+        }
+    }
+
+    /// The whole way through a day with the liveliest kind of animation: everything still works, and stands where it belongs.
+    func testExpressiveDay() {
+        launch("-moves", "expressive", "-dark", "-hour", "22")
+        XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 10))
+        shot("X6 start")
+        app.buttons["start"].tap()
+        XCTAssertTrue(app.buttons["done"].waitForExistence(timeout: 5))
+        shot("X7 running")
+        app.buttons["Add 1 minute"].tap()
+        app.buttons["done"].tap()
+        XCTAssertTrue(app.buttons["startNext"].waitForExistence(timeout: 5))
+        shot("X8 cooldown")
+        app.buttons["startNext"].tap()
+        XCTAssertTrue(app.buttons["done"].waitForExistence(timeout: 5))
+        launch("-moves", "expressive", "-dark", "-todo", "-sorted")
+        XCTAssertTrue(app.buttons["addButton"].waitForExistence(timeout: 10))
+        shot("X9 to-do")
+        app.buttons["addButton"].tap()
+        typeName("Buy stamps")
+        app.buttons["save"].tap()
+        shows("Buy stamps")
+        launch("-moves", "expressive", "-quickPage", "-timers")
+        XCTAssertTrue(app.buttons["addButton"].waitForExistence(timeout: 10))
+        shot("XA quick")
+        app.buttons["Journey"].tap()
+        XCTAssertTrue(app.staticTexts["level"].waitForExistence(timeout: 5))
+        shot("XB journey")
+    }
+
+    /// Filmed: the choice itself, a row of the settings under the finger, a switch, the buttons of a running task, ticks, and the tabs.
+    func testMotionOfExpressive() {
+        launch("-dark", "-hour", "22", "-corners", "round", "-short", "-motion")
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 10))
+        openSettings("Animations")
+        Thread.sleep(forTimeInterval: 3)
+        app.buttons["motion expressive"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        app.navigationBars["Animations"].buttons.firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1.2)
+        app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Corners'")).firstMatch.press(forDuration: 0.5)
+        Thread.sleep(forTimeInterval: 1.5)
+        app.navigationBars["Corners"].buttons.firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1.2)
+        app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Routine'")).firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1.2)
+        for _ in 0..<2 {
+            toggle("suggestsPresets").tap()
+            Thread.sleep(forTimeInterval: 1)
+        }
+        app.navigationBars["Routine"].buttons["Done"].tap()
+        Thread.sleep(forTimeInterval: 1.4)
+        app.buttons["start"].press(forDuration: 0.4)
+        Thread.sleep(forTimeInterval: 4)
+        app.buttons["Add 1 minute"].press(forDuration: 0.4)
+        Thread.sleep(forTimeInterval: 1)
+        app.buttons["done"].press(forDuration: 0.4)
+        Thread.sleep(forTimeInterval: 3)
+        launch("-dark", "-hour", "22", "-corners", "round", "-moves", "expressive", "-motion")
+        XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 10))
+        for tab in ["To-do", "Quick", "Journey", "Routine", "To-do"] {
+            app.buttons[tab].tap()
+            Thread.sleep(forTimeInterval: 1.6)
+        }
+    }
+
+    // MARK: Living wallpapers
+
+    /// Each tab has a wallpaper of its own, and on every one of them everything can be read and used.
+    func testLivingWallpapers() {
+        launch("-dark")
+        openSettings("Theme")
+        XCTAssertTrue(app.buttons["look living"].waitForExistence(timeout: 5))
+        shot("W1 themes")
+        app.buttons["look living"].tap()
+        for _ in 0..<15 where !app.buttons["look living"].isSelected { Thread.sleep(forTimeInterval: 0.3) }
+        XCTAssertTrue(app.buttons["look living"].isSelected)
+        shot("W2 themes in living")
+        app.navigationBars["Theme"].buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 5))
+        shot("W3 start")
+        app.swipeUp()
+        shot("W4 start scrolled")
+        app.swipeDown()
+        app.buttons["start"].tap()
+        XCTAssertTrue(app.buttons["done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["done"].isHittable)
+        shot("W5 running")
+        app.buttons["done"].tap()
+        XCTAssertTrue(app.buttons["startNext"].waitForExistence(timeout: 5))
+        shot("W6 cooldown")
+        launch("-living", "-todo", "-sorted")
+        XCTAssertTrue(app.buttons["addButton"].waitForExistence(timeout: 10))
+        shot("W7 to-do")
+        app.buttons["Journey"].tap()
+        XCTAssertTrue(app.staticTexts["level"].waitForExistence(timeout: 5))
+        shot("W8 journey")
+        for level in ["7", "24", "44", "50"] {
+            launch("-living", "-journey", "-level", level)
+            XCTAssertTrue(app.staticTexts["level"].waitForExistence(timeout: 10))
+            shot("W8 journey at level \(level)")
+        }
+        launch("-living", "-quickPage", "-timers", "-corners", "round")
+        XCTAssertTrue(app.buttons["addButton"].waitForExistence(timeout: 10))
+        shot("W9 quick")
+        app.buttons["addButton"].tap()
+        XCTAssertTrue(app.buttons["save"].waitForExistence(timeout: 5))
+        shot("WA new quick task")
+        launch("-living", "-done")
+        shot("WB after the routine")
+    }
+
+    /// Filmed: the wallpapers, how one spreads over another, and a running task with its frame.
+    func testMotionOfLiving() {
+        launch("-living", "-corners", "round", "-moves", "expressive", "-motion")
+        XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 2)
+        app.buttons["start"].press(forDuration: 0.3)
+        Thread.sleep(forTimeInterval: 5)
+        app.buttons["done"].press(forDuration: 0.3)
+        Thread.sleep(forTimeInterval: 4)
+        for tab in ["To-do", "Quick", "Journey", "Routine"] {
+            app.buttons[tab].tap()
+            Thread.sleep(forTimeInterval: 3)
         }
     }
 
@@ -583,6 +766,26 @@ final class DawnlineUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
     }
 
+    /// Slides one task up past all others and another one down, and lets each settle.
+    private func filmsTheOrder(_ flags: String...) {
+        for look in flags {
+            launch(look.split(separator: " ").map(String.init) + ["-motion"])
+            XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 10))
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            app.buttons["editTasks"].tap()
+            Thread.sleep(forTimeInterval: 1)
+            for (name, place) in [("Breakfast", "Stretch"), ("Drink water", "Get dressed")] {
+                grip(name).press(forDuration: 0.4, thenDragTo: grip(place), withVelocity: 160, thenHoldForDuration: 0.4)
+                Thread.sleep(forTimeInterval: 1.4)
+            }
+        }
+    }
+
+    func testMotionOfTheOrderOnWallpapers() { filmsTheOrder("-living -moves expressive -corners round", "-living") }
+
+    func testMotionOfTheOrderInOtherThemes() { filmsTheOrder("-dark -moves expressive -corners round", "-ink -dark -moves expressive -corners round", "-light") }
+
     func testMotionOfTheOrder() {
         launch("-motion")
         XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 10))
@@ -597,7 +800,7 @@ final class DawnlineUITests: XCTestCase {
         app.buttons["editTasks"].tap()
         Thread.sleep(forTimeInterval: 1.2)
         launch("-motion")
-        openSettings("Editing tasks")
+        openSettings("Routine", "Editing tasks")
         Thread.sleep(forTimeInterval: 2.5)
         for style in ["page", "cards"] {
             app.buttons["editing \(style)"].tap()
@@ -833,10 +1036,11 @@ final class DawnlineUITests: XCTestCase {
     /// The slider for the glass, and what it does to the bar and the round buttons on every kind of page.
     func testChoosingTheGlass() {
         launch()
-        openSettings("Theme")
+        openSettings("Dock")
         let slider = app.sliders["glass"].firstMatch
+        reach(slider)
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
-        // It lies below the themes, and at the edge of the screen a pull would leave the app.
+        // At the edge of the screen a pull would leave the app.
         app.swipeUp()
         XCTAssertTrue(app.buttons["glass 0.0"].isSelected, "at first it follows the iPhone")
         shot("N0 glass neutral")
@@ -848,7 +1052,7 @@ final class DawnlineUITests: XCTestCase {
         app.buttons["glass -1.0"].tap()
         XCTAssertTrue(app.buttons["glass -1.0"].isSelected)
         shot("N2 glass clear")
-        app.navigationBars["Theme"].buttons["Done"].tap()
+        app.navigationBars["Dock"].buttons["Done"].tap()
         XCTAssertTrue(app.buttons["To-do"].waitForExistence(timeout: 5))
         shot("N3 clear start page")
         for (name, flags) in [("start", []), ("to-do", ["-todo"]), ("dark phone", ["-dark"])] as [(String, [String])] {
@@ -862,6 +1066,104 @@ final class DawnlineUITests: XCTestCase {
     }
 
     private let glassLevels = ["-1", "1"]
+
+    // MARK: Docks
+
+    private static let docks = ["switcher", "icons", "names"]
+
+    /// Everything on the page: what can't be used with the chosen dock is locked, and the choice is there right away.
+    func testChoosingTheDock() {
+        launch("-living", "-corners", "round")
+        openSettings("Dock")
+        XCTAssertTrue(app.buttons["dock glass"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["dock glass"].isSelected, "Liquid Glass comes first")
+        shot("D0 dock page")
+        let glass = app.sliders["glass"].firstMatch, blur = app.sliders["dockBlur"].firstMatch, clear = app.sliders["dockClear"].firstMatch
+        reach(blur)
+        XCTAssertFalse(blur.isEnabled, "Liquid Glass has no blur to choose")
+        XCTAssertFalse(app.buttons["dockMotion bounce"].isEnabled)
+        reach(glass)
+        XCTAssertTrue(glass.isEnabled)
+        shot("D1 with glass")
+        for style in Self.docks {
+            for _ in 0..<4 where !app.buttons["dock \(style)"].isHittable { app.swipeDown() }
+            app.buttons["dock \(style)"].tap()
+            for _ in 0..<10 where !app.buttons["dock \(style)"].isSelected { Thread.sleep(forTimeInterval: 0.3) }
+            XCTAssertTrue(app.buttons["dock \(style)"].isSelected)
+            shot("D2 \(style) chosen")
+        }
+        reach(app.buttons["dockMotion comet"])
+        app.buttons["dockMotion comet"].tap()
+        XCTAssertTrue(app.buttons["dockMotion comet"].isSelected)
+        reach(blur)
+        XCTAssertTrue(blur.isEnabled && clear.isEnabled)
+        blur.adjust(toNormalizedSliderPosition: 0.9)
+        clear.adjust(toNormalizedSliderPosition: 0.7)
+        shot("D3 more blur")
+        reach(glass)
+        XCTAssertFalse(glass.isEnabled, "without glass there is nothing to make clearer")
+        XCTAssertFalse(app.buttons["glass 1.0"].isEnabled)
+        shot("D4 glass is locked")
+        app.navigationBars["Dock"].buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["To-do"].waitForExistence(timeout: 5))
+        shot("D5 start page with names")
+    }
+
+    /// The tabs, the plus and the bin do the same in every dock, and a finger can slide along it.
+    func testEveryDockWorks() {
+        for style in Self.docks {
+            launch("-todo", "-sorted", "-timers", "-dock", style)
+            XCTAssertTrue(app.buttons["To-do"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["To-do"].isSelected)
+            for tab in ["Journey", "Routine", "To-do"] {
+                app.buttons[tab].firstMatch.tap()
+                XCTAssertTrue(app.buttons[tab].firstMatch.isSelected, "\(tab) in \(style)")
+            }
+            XCTAssertTrue(app.buttons["Routine"].isHittable && app.buttons["Journey"].isHittable && app.buttons["addButton"].isHittable)
+            let from = app.buttons["To-do"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), to = app.buttons["Journey"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.1)
+            for _ in 0..<10 where !app.buttons["Journey"].firstMatch.isSelected { Thread.sleep(forTimeInterval: 0.3) }
+            XCTAssertTrue(app.buttons["Journey"].firstMatch.isSelected, "slid along the dock")
+            app.buttons["To-do"].firstMatch.tap()
+            app.buttons["addButton"].tap()
+            XCTAssertTrue(app.buttons["save"].waitForExistence(timeout: 5))
+            shot("D6 \(style), a new to-do")
+        }
+    }
+
+    func testDocksInEveryLook() {
+        let looks: [(String, [String])] = [("wallpaper", ["-living", "-corners", "round", "-timers"]), ("light", ["-light", "-timers"]), ("night", ["-dark", "-hour", "22", "-corners", "leaf"]), ("lines", ["-ink", "-timers"])]
+        for (name, look) in looks {
+            for style in Self.docks {
+                launch(["-todo", "-sorted", "-dock", style] + look)
+                XCTAssertTrue(app.buttons["To-do"].waitForExistence(timeout: 10))
+                app.swipeUp()
+                shot("D7 \(name), \(style)")
+            }
+        }
+        for blur in ["0", "0.3", "1"] {
+            launch("-living", "-todo", "-sorted", "-corners", "round", "-dock", "switcher", "-dockBlur", blur)
+            XCTAssertTrue(app.buttons["To-do"].waitForExistence(timeout: 10))
+            shot("D8 blur \(blur)")
+        }
+    }
+
+    func testMotionOfTheDocks() {
+        for (style, motion) in [("icons", "stretch"), ("names", "bounce"), ("switcher", "slide"), ("switcher", "pop"), ("names", "comet")] {
+            launch("-living", "-corners", "round", "-moves", "expressive", "-timers", "-motion", "-dock", style, "-dockMotion", motion)
+            XCTAssertTrue(app.buttons["To-do"].waitForExistence(timeout: 10))
+            Thread.sleep(forTimeInterval: 1)
+            for tab in ["To-do", "Journey", "Routine"] {
+                app.buttons[tab].firstMatch.tap()
+                Thread.sleep(forTimeInterval: 1.2)
+            }
+        }
+        launch("-living", "-corners", "round", "-motion", "-dock", "icons")
+        openSettings("Dock")
+        Thread.sleep(forTimeInterval: 5)
+        app.swipeUp()
+        Thread.sleep(forTimeInterval: 5)
+    }
 
     func testChoosingTheLook() {
         launch("-todo")
@@ -2265,56 +2567,136 @@ final class DawnlineUITests: XCTestCase {
 
     // MARK: Several routines
 
-    private func stop(_ name: String) -> XCUIElement { app.buttons["routine \(name)"].firstMatch }
+    /// The card of a routine. The cards are only there once Switch was tapped.
+    private func card(of name: String) -> XCUIElement { app.buttons["routine \(name)"].firstMatch }
+    private var switcher: XCUIElement { app.buttons["switchRoutine"].firstMatch }
+
+    /// The routine that is shown, by name.
+    private func showsRoutine(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(switcher.waitForExistence(timeout: 8), file: file, line: line)
+        for _ in 0..<12 where switcher.value as? String != name { Thread.sleep(forTimeInterval: 0.3) }
+        XCTAssertEqual(switcher.value as? String, name, file: file, line: line)
+    }
+
+    private func opensRoutines() {
+        XCTAssertTrue(switcher.waitForExistence(timeout: 8))
+        switcher.tap()
+        XCTAssertTrue(app.buttons["addRoutine"].waitForExistence(timeout: 5))
+    }
+
+    private func picks(_ name: String) {
+        opensRoutines()
+        card(of: name).tap()
+        XCTAssertTrue(card(of: name).waitForNonExistence(timeout: 5), "the cards go away by themselves")
+        showsRoutine(name)
+    }
 
     /// From one routine to two: the line comes with the second one.
     func testAddingARoutine() {
         launch()
-        XCTAssertFalse(app.buttons["routine Morning"].exists, "nothing shows until there are two")
+        XCTAssertFalse(switcher.exists, "nothing shows until there are two")
         let add = app.buttons["addRoutine"].firstMatch
         reach(add)
         shot("R0 add another")
         add.tap()
-        typeName("Evening")
-        app.buttons["startWith"].firstMatch.tap()
-        app.buttons["Wind down"].firstMatch.tap()
-        toggle("routineTime").tap()
-        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 5))
-        shot("R1 new routine")
+        XCTAssertTrue(app.buttons["start Wind down"].waitForExistence(timeout: 5))
+        shot("R1 ready-made ones")
+        app.buttons["start Wind down"].tap()
+        XCTAssertTrue(app.buttons["save"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.descendants(matching: .any)["nameField"].firstMatch.value as? String, "Wind down", "the card brings its name along")
+        shows("6 tasks, 46 min")
+        XCTAssertTrue(app.buttons["time any"].isSelected, "no time is set for anyone")
+        app.buttons["time 1"].tap()
+        XCTAssertTrue(app.buttons["time 1"].isSelected)
+        shot("R2 check and create")
+        // Another card takes the place of the first, the time stays.
+        app.buttons["Change"].firstMatch.tap()
+        app.buttons["start Study session"].tap()
+        shows("5 tasks, 65 min")
+        XCTAssertEqual(app.descendants(matching: .any)["nameField"].firstMatch.value as? String, "Study session")
+        app.buttons["Change"].firstMatch.tap()
+        app.buttons["start Wind down"].tap()
+        app.buttons["time any"].tap()
         app.buttons["save"].tap()
-        XCTAssertTrue(stop("Evening").waitForExistence(timeout: 5))
-        XCTAssertTrue(stop("Evening").isSelected, "the new one is shown")
-        XCTAssertTrue(stop("Morning").exists)
+        showsRoutine("Wind down")
         shows("6 tasks, 51 min with cooldowns")
-        shot("R2 the line")
-        // A tap on the one that is shown opens it.
-        stop("Evening").tap()
+        shot("R3 the button")
+        opensRoutines()
+        XCTAssertTrue(card(of: "Wind down").isSelected)
+        XCTAssertTrue(card(of: "Morning").exists)
+        shot("R3 the cards")
+        // The pencil on the chosen card opens it.
+        app.buttons["editThisRoutine"].firstMatch.tap()
         XCTAssertTrue(app.buttons["routineTasks"].waitForExistence(timeout: 5))
+        app.buttons["chooseIcon"].tap()
         shot("R3 edit routine")
+        app.buttons["chooseIcon"].tap()
+        reach(app.buttons["Delete routine"].firstMatch)
         app.buttons["Delete routine"].firstMatch.tap()
         app.buttons["Delete"].firstMatch.tap()
-        XCTAssertTrue(stop("Evening").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(switcher.waitForNonExistence(timeout: 5))
         shows("5 tasks, 38 min with cooldowns")
+    }
+
+    /// Each new routine is the one that is shown, in the row over Start as well as in the list. Once, the row kept the name of the old one.
+    func testANewRoutineIsShownAtOnce() {
+        launch()
+        for (name, first) in [("Wind down", "Tidy up"), ("Study session", "Tidy the desk"), ("Tidy home", "Make the bed"), ("Calm morning", "Make tea")] {
+            if switcher.exists { opensRoutines() }
+            let add = app.buttons["addRoutine"].firstMatch
+            reach(add)
+            add.tap()
+            let card = app.buttons["start \(name)"]
+            XCTAssertTrue(card.waitForExistence(timeout: 8))
+            reach(card)
+            card.tap()
+            XCTAssertTrue(app.buttons["save"].waitForExistence(timeout: 5))
+            app.buttons["save"].tap()
+            showsRoutine(name)
+            XCTAssertTrue(task(first).waitForExistence(timeout: 5))
+        }
+        opensRoutines()
+        XCTAssertTrue(card(of: "Calm morning").isSelected)
+        shot("R3 five routines")
+    }
+
+    /// The other two ways: a copy of one that is there, and an empty one with a time of its own.
+    func testARoutineOfOnesOwn() {
+        launch("-routines", "-untimed")
+        opensRoutines()
+        app.buttons["addRoutine"].firstMatch.tap()
+        reach(app.buttons["start empty"])
+        shot("R1 below the cards")
+        app.buttons["start empty"].tap()
+        XCTAssertTrue(app.buttons["save"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["save"].isEnabled, "it needs a name")
+        typeName("Lunch")
+        app.buttons["time other"].tap()
+        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 5))
+        shot("R2 an empty one")
+        app.buttons["save"].tap()
+        showsRoutine("Lunch")
     }
 
     func testSwitchingRoutines() {
         launch("-routines", "-untimed")
         shows("5 tasks, 38 min with cooldowns")
+        showsRoutine("Morning")
         shot("R4 three routines")
-        stop("Gym").tap()
-        XCTAssertTrue(stop("Gym").isSelected)
+        opensRoutines()
+        XCTAssertFalse(app.buttons["start"].exists, "the cards lie where Start was")
+        shot("R4 the cards")
+        switcher.tap()
+        XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 5))
+        showsRoutine("Morning")
+        picks("Gym")
         shows("7 tasks, 90 min with cooldowns")
         shot("R5 gym")
         app.swipeUp()
         XCTAssertTrue(task("Workout").waitForExistence(timeout: 5))
         XCTAssertFalse(task("Get dressed").exists, "only this routine's tasks belong here")
         app.swipeDown()
-        // The sun can be pulled along the line.
-        let from = stop("Gym").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)), to = stop("Morning").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
-        from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.1)
-        XCTAssertTrue(stop("Morning").isSelected)
-        shows("5 tasks, 38 min with cooldowns")
-        stop("Evening").tap()
+        picks("Evening")
         app.buttons["start"].tap()
         shows("Tidy up")
         shot("R6 the evening runs")
@@ -2323,31 +2705,30 @@ final class DawnlineUITests: XCTestCase {
     /// When one is done, the light goes on to the next one.
     func testTheNextRoutine() {
         launch("-routines", "-untimed", "-morningDone")
-        XCTAssertTrue(stop("Morning").waitForExistence(timeout: 5))
-        XCTAssertEqual(stop("Morning").value as? String, "Done")
-        XCTAssertTrue(stop("Evening").isSelected)
+        showsRoutine("Evening")
+        opensRoutines()
+        XCTAssertEqual(card(of: "Morning").value as? String, "Done")
         shot("R7 morning done")
-        stop("Morning").tap()
+        card(of: "Morning").tap()
         shows("Morning complete")
         shows("All 5 tasks are done. Evening is next.")
         shot("R8 morning complete")
     }
 
     func testRoutinesInOtherLooks() {
-        launch("-routines", "-ink")
-        XCTAssertTrue(stop("Gym").waitForExistence(timeout: 5))
-        shot("R9 white lines")
-        launch("-routines", "-gold", "-morningDone")
-        XCTAssertTrue(stop("Gym").waitForExistence(timeout: 5))
-        stop("Evening").tap()
-        XCTAssertTrue(stop("Evening").isSelected)
-        shot("RA gold lines")
-        launch("-routines", "-dark", "-hour", "22")
-        XCTAssertTrue(stop("Gym").waitForExistence(timeout: 5))
-        shot("RB at night")
-        launch("-routines", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL")
-        XCTAssertTrue(stop("Gym").waitForExistence(timeout: 5))
-        shot("RC large text")
+        for (name, look) in [("white lines", ["-ink"]), ("gold lines", ["-gold", "-morningDone", "-corners", "leaf"]), ("at night", ["-dark", "-hour", "22"]), ("on a wallpaper", ["-living", "-corners", "round", "-morningDone"]),
+                             ("large text", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"])] {
+            launch(["-routines"] + look)
+            opensRoutines()
+            shot("R9 cards, \(name)")
+            guard name == "on a wallpaper" || name == "white lines" else { continue }
+            app.buttons["addRoutine"].firstMatch.tap()
+            XCTAssertTrue(app.buttons["start Wind down"].waitForExistence(timeout: 5))
+            shot("RA ready-made, \(name)")
+            app.buttons["start Wind down"].tap()
+            XCTAssertTrue(app.buttons["save"].waitForExistence(timeout: 5))
+            shot("RB check, \(name)")
+        }
     }
 
     func testRoutinesInSettings() {
@@ -2364,18 +2745,27 @@ final class DawnlineUITests: XCTestCase {
 
     /// Only for its film: the sun glides along the line, and the lines part.
     func testMotionOfTheRoutines() {
-        for look in [[], ["-ink"]] {
+        for look in [["-living", "-corners", "round", "-moves", "expressive"], ["-ink"], []] {
             launch(["-routines", "-untimed", "-motion"] + look)
-            XCTAssertTrue(stop("Gym").waitForExistence(timeout: 5))
+            XCTAssertTrue(switcher.waitForExistence(timeout: 8))
             Thread.sleep(forTimeInterval: 1)
-            for name in ["Gym", "Evening", "Morning", "Evening"] {
-                stop(name).tap()
+            for name in ["Gym", "Evening"] {
+                switcher.tap()
+                Thread.sleep(forTimeInterval: 1.6)
+                card(of: name).tap()
                 Thread.sleep(forTimeInterval: 1.4)
             }
-            let from = stop("Evening").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)), to = stop("Morning").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
-            from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
-            Thread.sleep(forTimeInterval: 1.4)
-            XCTAssertTrue(stop("Morning").isSelected)
+            guard look.first == "-living" else { continue }
+            switcher.tap()
+            Thread.sleep(forTimeInterval: 1.2)
+            app.buttons["addRoutine"].firstMatch.tap()
+            Thread.sleep(forTimeInterval: 1.8)
+            app.buttons["start Study session"].tap()
+            Thread.sleep(forTimeInterval: 1.6)
+            app.buttons["time 2"].tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            app.buttons["save"].tap()
+            Thread.sleep(forTimeInterval: 2)
         }
     }
 
@@ -2459,9 +2849,9 @@ final class DawnlineUITests: XCTestCase {
         XCTAssertEqual(app.buttons["addPack"].label, "Add 2 routines")
         shot("RF pack as routines")
         app.buttons["addPack"].tap()
-        XCTAssertTrue(stop("Rest day").waitForExistence(timeout: 5))
-        XCTAssertTrue(stop("Rest day").isSelected)
-        XCTAssertTrue(stop("Gym day").exists && stop("Morning").exists)
+        showsRoutine("Rest day")
+        opensRoutines()
+        XCTAssertTrue(card(of: "Gym day").exists && card(of: "Morning").exists)
         shot("RG routines from a pack")
     }
 

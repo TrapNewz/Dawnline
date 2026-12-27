@@ -8,7 +8,8 @@ extension EnvironmentValues {
 
 extension View {
     /// The glass of the app's own bars and buttons, as clear or as dark as the person likes it. `reacts` is for what can be tapped.
-    func onGlass(in shape: some Shape, reacts: Bool = true) -> some View { modifier(OnGlass(shape: shape, reacts: reacts)) }
+    /// With a dock that has no glass, this has none either. `always` is for the pictures of glass in Settings.
+    func onGlass(in shape: some Shape, reacts: Bool = true, always: Bool = false) -> some View { modifier(OnGlass(shape: shape, reacts: reacts, always: always)) }
 }
 
 private struct OnGlass<S: Shape>: ViewModifier {
@@ -16,13 +17,16 @@ private struct OnGlass<S: Shape>: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     let shape: S
     let reacts: Bool
+    let always: Bool
 
     @ViewBuilder func body(content: Content) -> some View {
         // Ink has no glass. A thin line around it is enough, and nothing of the page shows through.
         if Appearance.shared.isInk {
             content.background(Palette.page, in: shape).overlay { shape.stroke(Palette.ink.opacity(0.3), lineWidth: 1).allowsHitTesting(false) }
-        } else {
+        } else if always || Appearance.shared.dock.isGlass {
             onGlass(content)
+        } else {
+            content.background { DockBacking(shape: shape) }
         }
     }
 
@@ -51,30 +55,23 @@ struct GlassChoice: View {
     private var tone: GlassTone { GlassTone(level) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Glass").sectionTitle().padding(.leading, 16)
-            VStack(spacing: 14) {
-                picture
-                Slider(value: $level, in: -1...1, neutralValue: 0) { Text("Glass") } onEditingChanged: { isSliding in
-                    if !isSliding { keep(level) }
-                }
-                .tint(Palette.tick)
-                .accessibilityValue(value)
-                .accessibilityIdentifier("glass")
-                .padding(.horizontal, 4)
-                HStack {
-                    stop("Clear", at: -1).frame(maxWidth: .infinity, alignment: .leading)
-                    stop("Neutral", at: 0)
-                    stop("Dark", at: 1).frame(maxWidth: .infinity, alignment: .trailing)
-                }
+        VStack(spacing: 14) {
+            picture
+            Slider(value: $level, in: -1...1, neutralValue: 0) { Text("Glass") } onEditingChanged: { isSliding in
+                if !isSliding { keep(level) }
             }
-            .padding(14)
-            .onCard(Palette.tile)
-            Text("For the tab bar and the round buttons. Neutral follows the setting of your iPhone.")
-                .font(.subheadline)
-                .foregroundStyle(Palette.soft)
-                .padding(.horizontal, 16)
+            .tint(Palette.tick)
+            .accessibilityValue(value)
+            .accessibilityIdentifier("glass")
+            .padding(.horizontal, 4)
+            HStack {
+                stop("Clear", at: -1).frame(maxWidth: .infinity, alignment: .leading)
+                stop("Neutral", at: 0)
+                stop("Dark", at: 1).frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
+        .padding(14)
+        .onCard(Palette.tile)
         .onAppear { level = model.data.glass }
         // Felt where it turns from one kind of glass to the other, and at both ends.
         .sensoryFeedback(.selection, trigger: [tone.isNeutral, tone.isClear, tone.isDark, abs(tone.level) == 1])
@@ -84,7 +81,7 @@ struct GlassChoice: View {
 
     private func keep(_ new: Double) {
         let level = GlassTone(new).level
-        withAnimation(.smooth(duration: 0.25)) { self.level = level }
+        withAnimation(.move(0.25)) { self.level = level }
         model.change { $0.glass = level }
     }
 
@@ -118,15 +115,15 @@ struct GlassChoice: View {
                 .foregroundStyle(Palette.ink)
                 .padding(.horizontal, 22)
                 .frame(height: 60)
-                .onGlass(in: .capsule, reacts: false)
+                .onGlass(in: .capsule, reacts: false, always: true)
                 Image(systemName: "gearshape.fill")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(Palette.ink)
                     .frame(width: 60, height: 60)
-                    .onGlass(in: .circle, reacts: false)
+                    .onGlass(in: .circle, reacts: false, always: true)
             }
             .environment(\.glassTone, tone)
-            .animation(.smooth(duration: 0.25), value: tone.isDark)
+            .animation(.move(0.25), value: tone.isDark)
         }
         .clipShape(CornerShape(corners.card()))
         .accessibilityHidden(true)

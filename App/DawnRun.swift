@@ -48,7 +48,7 @@ struct DawnRunPage: View {
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
             .onChange(of: run) { _, new in
                 // The words and the buttons change softly. The light has a pace of its own.
-                withAnimation(.smooth(duration: 0.4)) {
+                withAnimation(.move(0.4)) {
                     if isCalm { motion = DawnMotion(run: new) } else { motion.follow(new, isDone: isDone, in: frame, at: clock.start(at: .now)) }
                 }
             }

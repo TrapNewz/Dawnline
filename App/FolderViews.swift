@@ -62,7 +62,7 @@ struct FolderGroup: View {
         .padding(.vertical, 9)
         .background {
             // What is in the folder comes out from behind this. Open, it has a glow in the colour of the folder.
-            Palette.card(Palette.tile, on: ground)
+            if ground != .wallpaper { Palette.card(Palette.tile, on: ground) }
             LinearGradient(colors: [folder.tint.ink.opacity(0.1), folder.tint.ink.opacity(0)], startPoint: .top, endPoint: .bottom).opacity(folder.isOpen ? 1 : 0)
         }
         .contextMenu { menu }
@@ -72,16 +72,16 @@ struct FolderGroup: View {
 
     private func remove(withContents: Bool) {
         confirmsRemove = false
-        withAnimation(.smooth) { model.removeFolder(folder.id, throwingAwayContents: withContents) }
+        withAnimation(.move()) { model.removeFolder(folder.id, throwingAwayContents: withContents) }
     }
 
     @ViewBuilder private var menu: some View {
         Button("Edit folder", systemImage: "pencil") { model.sheet = .editFolder(folder) }
         if model.data.folders.first?.id != folder.id {
-            Button("Move up", systemImage: "arrow.up") { withAnimation(.smooth) { model.change { $0.moveFolder(folder.id, by: -1) } } }
+            Button("Move up", systemImage: "arrow.up") { withAnimation(.move()) { model.change { $0.moveFolder(folder.id, by: -1) } } }
         }
         if model.data.folders.last?.id != folder.id {
-            Button("Move down", systemImage: "arrow.down") { withAnimation(.smooth) { model.change { $0.moveFolder(folder.id, by: 1) } } }
+            Button("Move down", systemImage: "arrow.down") { withAnimation(.move()) { model.change { $0.moveFolder(folder.id, by: 1) } } }
         }
         Button("Remove folder", systemImage: "folder.badge.minus", role: .destructive) { confirmsRemove = true }
     }
@@ -171,8 +171,8 @@ extension AnyTransition {
         guard !reduceMotion else { return .opacity }
         let place = Double(min(index, 8))
         return .asymmetric(
-            insertion: AnyTransition(Unfold(distance: 34 + 8 * place)).animation(.spring(duration: 0.5, bounce: 0.24).delay(0.035 * place)),
-            removal: AnyTransition(Unfold(distance: 26 + 6 * place)).animation(.smooth(duration: 0.26))
+            insertion: AnyTransition(Unfold(distance: 34 + 8 * place)).animation(.move(0.5, bounce: 0.24).delay(0.035 * place)),
+            removal: AnyTransition(Unfold(distance: 26 + 6 * place)).animation(.move(0.26))
         )
     }
 }

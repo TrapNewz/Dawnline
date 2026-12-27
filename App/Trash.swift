@@ -150,7 +150,7 @@ struct BinIcon: View {
                 }
         }
         .foregroundStyle(Palette.ink)
-        .animation(.spring(duration: 0.35, bounce: 0.45), value: isOpen)
+        .animation(.move(0.35, bounce: 0.45), value: isOpen)
         .accessibilityHidden(true)
     }
 }
@@ -170,22 +170,23 @@ private struct BinBody: Shape {
 
 /// The bin in the bottom bar. Its place is always kept, so a flight knows where to land the first time too.
 struct BinButton: View {
+    @Environment(\.corners) private var corners
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let trash = model.trash
         let count = model.data.bin.count
-        let shows = model.page == .todo && (count > 0 || !trash.flights.isEmpty)
+        let shows = model.showsBin
         Button { model.sheet = .bin } label: {
             BinIcon(isOpen: trash.isOpen)
                 .frame(width: 52, height: 52)
                 .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .tapStyle(0.94)
         // In Ink it is only the bin itself.
-        .modifier(RoundGlass())
-        .opensPage("bin", radius: 26)
+        .modifier(BinGround())
+        .opensPage("bin", radius: CGFloat(corners.square(52).radiusBehind))
         .keyframeAnimator(initialValue: 1.0, trigger: trash.landings) { bin, squeeze in
             bin.scaleEffect(x: 2 - squeeze, y: squeeze, anchor: .bottom)
         } keyframes: { _ in
@@ -194,8 +195,8 @@ struct BinButton: View {
         }
         .scaleEffect(shows ? (trash.isOpen ? 1.1 : 1) : 0.4)
         .opacity(shows ? 1 : 0)
-        .animation(.spring(duration: 0.4, bounce: 0.35), value: shows)
-        .animation(.spring(duration: 0.35, bounce: 0.35), value: trash.isOpen)
+        .animation(.move(0.4, bounce: 0.35), value: shows)
+        .animation(.move(0.35, bounce: 0.35), value: trash.isOpen)
         .frame(width: 52, height: 52)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { trash.bin = $0 }
         .disabled(!shows)
@@ -205,6 +206,14 @@ struct BinButton: View {
         .accessibilityIdentifier("bin")
         .sensoryFeedback(.impact(weight: .medium), trigger: trash.landings)
     }
+}
+
+/// Glass with the corners of the plus beside it, but in Ink only the symbol.
+private struct BinGround: ViewModifier {
+    @Environment(\.corners) private var corners
+
+    /// In a dock it lies on that already.
+    func body(content: Content) -> some View { if Appearance.shared.isInk || !Appearance.shared.dock.isGlass { content } else { content.onGlass(in: CornerShape(corners.square(52))) } }
 }
 
 /// Round glass, but in Ink only the symbol.
@@ -274,7 +283,7 @@ struct BinPage: View {
                 Text("When you tick a to-do, it drops into the bin. Ones that repeat, or come from Reminders, stay.")
             }
         }
-        .animation(.smooth, value: model.data.bin.count)
+        .animation(.move(), value: model.data.bin.count)
         .navigationTitle("Bin")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -283,7 +292,7 @@ struct BinPage: View {
                     Button("Empty", role: .destructive) { confirmsEmpty = true }
                         .tint(.red)
                         .confirmationDialog("Delete everything in the bin forever?", isPresented: $confirmsEmpty, titleVisibility: .visible) {
-                            Button("Empty bin", role: .destructive) { withAnimation(.smooth) { model.change { $0.emptyBin() } } }
+                            Button("Empty bin", role: .destructive) { withAnimation(.move()) { model.change { $0.emptyBin() } } }
                         }
                 }
             }
@@ -308,7 +317,7 @@ struct BinPage: View {
                 Text(detail(item)).font(.subheadline).foregroundStyle(Palette.soft)
             }
             Spacer(minLength: 4)
-            Button { withAnimation(.smooth) { model.change { $0.restore(item.id) } } } label: {
+            Button { withAnimation(.move()) { model.change { $0.restore(item.id) } } } label: {
                 Image(systemName: "arrow.uturn.backward").font(.system(size: 16, weight: .bold)).foregroundStyle(Palette.toneInk)
                     .frame(width: 44, height: 44)
                     .background(Palette.tone, in: .circle)
@@ -317,7 +326,7 @@ struct BinPage: View {
             .accessibilityLabel("Put back \(item.title)")
         }
         .swipeActions {
-            Button("Delete", systemImage: "trash", role: .destructive) { withAnimation(.smooth) { model.change { $0.deleteForever(item.id) } } }
+            Button("Delete", systemImage: "trash", role: .destructive) { withAnimation(.move()) { model.change { $0.deleteForever(item.id) } } }
         }
     }
 

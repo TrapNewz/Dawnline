@@ -61,9 +61,9 @@ struct TaskDeckLayer: View {
         .tint(Palette.tick)
     }
 
-    private func close() { withAnimation(.smooth(duration: 0.32)) { open = nil } }
+    private func close() { withAnimation(.move(0.32)) { open = nil } }
 
-    static let opening = Animation.spring(duration: 0.5, bounce: 0.2)
+    static var opening: Animation { .move(0.5, bounce: 0.2) }
 }
 
 /// Grows out of the row that was tapped.
@@ -117,8 +117,8 @@ private struct TaskDeck: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .animation(.smooth(duration: 0.25), value: isTyping)
-        .animation(.smooth(duration: 0.35), value: isAlone)
+        .animation(.move(0.25), value: isTyping)
+        .animation(.move(0.35), value: isAlone)
         .task { if scrolledTo == nil { scrolledTo = first } }
         .sensoryFeedback(.selection, trigger: current)
         .accessibilityAddTraits(.isModal)
@@ -179,7 +179,7 @@ private struct TaskDeck: View {
                         ScrollView(.horizontal) { strip(tasks) }
                             .scrollIndicators(.hidden)
                             .onAppear { scroller.scrollTo(current, anchor: .center) }
-                            .onChange(of: current) { withAnimation(.smooth(duration: 0.3)) { scroller.scrollTo(current, anchor: .center) } }
+                            .onChange(of: current) { withAnimation(.move(0.3)) { scroller.scrollTo(current, anchor: .center) } }
                     }
                 }
                 .clipShape(.capsule)
@@ -227,16 +227,16 @@ private struct TaskDeck: View {
             }
         }
         .padding(7)
-        .animation(reduceMotion ? nil : .smooth(duration: 0.32), value: current)
+        .animation(reduceMotion ? nil : .move(0.32), value: current)
     }
 
-    private func go(to id: UUID) { withAnimation(.smooth(duration: 0.4)) { scrolledTo = id } }
+    private func go(to id: UUID) { withAnimation(.move(0.4)) { scrolledTo = id } }
 
     private func delete(_ task: RoutineTask, among tasks: [RoutineTask]) {
         let place = tasks.firstIndex { $0.id == task.id } ?? 0
         let next = place + 1 < tasks.count ? tasks[place + 1] : place > 0 ? tasks[place - 1] : nil
         if next == nil { close() }
-        withAnimation(.smooth(duration: 0.35)) {
+        withAnimation(.move(0.35)) {
             if let next { scrolledTo = next.id }
             model.change { $0.tasks.removeAll { $0.id == task.id } }
         }
@@ -331,7 +331,7 @@ private struct TaskCard: View {
         .scrollDismissesKeyboard(.interactively)
         .frame(height: min(height, room))
         .onDeckCard()
-        .animation(.smooth(duration: 0.3), value: task.kind)
+        .animation(.move(0.3), value: task.kind)
         .sheet(isPresented: $showsIcons) { IconLibrary(chosen: icon.symbol) { icon.pick($0) }.tint(Palette.tick) }
         .onChange(of: isNaming) {
             isTyping = isNaming

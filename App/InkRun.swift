@@ -26,7 +26,7 @@ struct InkRunPage: View {
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
                 .onChange(of: run) { _, new in
                     // The words change softly. The ink has a pace of its own.
-                    withAnimation(.smooth(duration: 0.4)) { if isCalm { motion = InkMotion(run: new) } else { motion.follow(new, isDone: isDone, at: .now) } }
+                    withAnimation(.move(0.4)) { if isCalm { motion = InkMotion(run: new) } else { motion.follow(new, isDone: isDone, at: .now) } }
                 }
         }
         .task(id: motion.movedAt) {
@@ -239,7 +239,7 @@ struct InkStartTop: View {
                     Text("min").font(.title2.weight(.medium)).foregroundStyle(Palette.soft)
                 }
                 .padding(.leading, -7)
-                .animation(.snappy(duration: 0.4), value: minutes)
+                .animation(.move(0.4, bounce: 0.15), value: minutes)
                 .accessibilityElement(children: .combine)
                 // The clock of the app moves on every minute, and this with it.
                 Text("\(tasks.count) \(tasks.count == 1 ? "task" : "tasks"), done at \(model.minute.addingTimeInterval(Double(minutes) * 60).formatted(date: .omitted, time: .shortened))")

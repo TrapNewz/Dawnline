@@ -72,10 +72,22 @@ struct AppIconPage: View {
     /// iOS can take a few seconds.
     @State private var changing: AppIcon?
     @State private var failed = false
+    /// iOS keeps the icon of notifications for itself, and often shows the one from before until the iPhone was restarted. No app can change that.
+    @State private var hasChanged = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
+                if hasChanged {
+                    Label("Notifications may still show the old icon. Restart your iPhone once, and they get the new one.", systemImage: "bell.badge")
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.soft)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
+                        .onCard(Palette.tile)
+                        .transition(.settle(reduceMotion))
+                        .accessibilityIdentifier("iconHint")
+                }
                 choice(.dawn)
                 rows(Array(AppIcon.main.dropFirst()), of: 2) { choice($0) }
                 VStack(spacing: 0) {
@@ -115,7 +127,7 @@ struct AppIconPage: View {
     }
 
     private var moreButton: some View {
-        Button { withAnimation(.smooth(duration: 0.35)) { showsMore.toggle() } } label: {
+        Button { withAnimation(.move(0.35)) { showsMore.toggle() } } label: {
             HStack {
                 Text(showsMore ? "Show fewer icons" : "Show more icons").font(.body.weight(.medium)).foregroundStyle(Palette.ink)
                 Spacer()
@@ -125,7 +137,7 @@ struct AppIconPage: View {
             .frame(minHeight: 58)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .tapStyle(0.94)
         .accessibilityIdentifier("moreIcons")
     }
 
@@ -173,7 +185,7 @@ struct AppIconPage: View {
             .overlay { CornerShape(corners.card()).strokeBorder(Palette.tick, lineWidth: on ? 2.5 : 0) }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .tapStyle(0.94)
         .modifier(IconLabel(icon: icon, isOn: on, isChanging: changing == icon))
     }
 
@@ -184,7 +196,7 @@ struct AppIconPage: View {
             defer { changing = nil }
             do {
                 try await UIApplication.shared.setAlternateIconName(icon.alternateName)
-                withAnimation(.spring(duration: 0.35, bounce: 0.3)) { current = icon }
+                withAnimation(.move(0.35, bounce: 0.3)) { (current, hasChanged) = (icon, true) }
             } catch {
                 failed = true
             }

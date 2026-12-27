@@ -51,7 +51,7 @@ struct ListGroup: View {
             Menu { menu } label: { OptionsDots() }.accessibilityLabel("Options for \(list.name)")
         }
         .padding(.vertical, isInside ? 5 : 9)
-        .background(Palette.card(Palette.tile, on: ground))
+        .coversRows(on: ground)
         .contextMenu { menu }
         .opensPage(list.id.uuidString, radius: 16)
         .tracksPlace(of: list.id, in: model.trash)
@@ -74,7 +74,7 @@ struct ListGroup: View {
     }
 
     private func row(_ entry: ListEntry) -> some View {
-        Button { withAnimation(.smooth(duration: 0.3)) { model.toggle(entry, in: list) } } label: {
+        Button { withAnimation(.move(0.3)) { model.toggle(entry, in: list) } } label: {
             line(BoxTick(on: entry.isDone, tint: list.tint), PennedName(name: entry.title, isDone: entry.isDone).opacity(entry.isDone && !Appearance.shared.isInk ? 0.65 : 1))
         }
         .buttonStyle(.press(0.98))

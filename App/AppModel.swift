@@ -53,8 +53,6 @@ final class AppModel {
     var openTask: OpenTask?
     /// The routine someone chose to look at, and when. Without one it is the routine that fits the time.
     private var shownRoutine: (id: UUID, since: Date)?
-    /// The routine that was just closed. The light on the line of the day starts from there.
-    @ObservationIgnored private var lightFrom: UUID?
     /// A question on the page that waits for an answer.
     var question: Question?
     /// The page that is open, or still on its way back into its button. What it came from stays until then.
@@ -205,6 +203,8 @@ final class AppModel {
     private func showLook() {
         look = data.look(isDark: isDark)
         Appearance.shared.show(look, data.inkTone)
+        Appearance.shared.move(data.motion)
+        Appearance.shared.lay(on: data.dock)
     }
 
     // MARK: Changes
@@ -221,7 +221,7 @@ final class AppModel {
         let news = fromReminders ? [] : copy.reminderChanges(since: data)
         let before = data
         data = copy
-        if (copy.look, copy.inkTone, copy.linesAtNight) != (before.look, before.inkTone, before.linesAtNight) { showLook() }
+        if (copy.look, copy.inkTone, copy.linesAtNight, copy.motion, copy.dock) != (before.look, before.inkTone, before.linesAtNight, before.motion, before.dock) { showLook() }
         followSound()
         followIsland()
         save()
@@ -248,33 +248,33 @@ final class AppModel {
         }
         let now = Date.now
         let day = calendar.startOfDay(for: now)
-        if day != today { withAnimation(.smooth) { today = day } }
+        if day != today { withAnimation(.move()) { today = day } }
         let part = DayPart(at: TestSupport.skyTime(calendar) ?? now, calendar: calendar)
-        if part != dayPart { withAnimation(.smooth) { dayPart = part } }
+        if part != dayPart { withAnimation(.move()) { dayPart = part } }
         let minute = Int(now.timeIntervalSince1970 / 60)
         if minute != skyMinute {
             skyMinute = minute
-            withAnimation(.smooth) { self.minute = Date(timeIntervalSince1970: Double(minute) * 60) }
+            withAnimation(.move()) { self.minute = Date(timeIntervalSince1970: Double(minute) * 60) }
             let new = Self.skyNow()
             // Back after a while, the sun goes to where it is by now.
-            if new != sky { withAnimation(.smooth(duration: 1.2)) { sky = new } }
+            if new != sky { withAnimation(.move(1.2)) { sky = new } }
             let dark = Sky.isDark(at: TestSupport.skyTime(calendar) ?? now, calendar: calendar)
-            if dark != isDark { withAnimation(.smooth(duration: 1.2)) { isDark = dark } }
+            if dark != isDark { withAnimation(.move(1.2)) { isDark = dark } }
         }
         // Never in the middle of a routine. It waits until that is over.
-        if !isRunning, look != data.look(isDark: isDark) { withAnimation(.smooth(duration: 1.2)) { showLook() } }
+        if !isRunning, look != data.look(isDark: isDark) { withAnimation(.move(1.2)) { showLook() } }
         showEvents(at: now)
         followQuick(at: now)
         leaving = leaving.filter { $0.value > now }
         if data.hasDoneEntriesToRemove(except: Set(leaving.keys)) {
-            withAnimation(.smooth(duration: 0.4)) { change { $0.removeDoneEntries(except: Set(leaving.keys)) } }
+            withAnimation(.move(0.4)) { change { $0.removeDoneEntries(except: Set(leaving.keys)) } }
         }
         var copy = data
         let hasNews = copy.refresh(now: now, calendar: calendar), hasSeen = copy.sawWakeUp(at: now, calendar: calendar)
         guard copy.answerMorning(at: now, calendar: calendar) || hasNews || hasSeen else { return }
         copy.earn(since: data, clock: .now, calendar: calendar)
         if copy.run?.index != data.run?.index || copy.run?.isResting != data.run?.isResting { lastStep = now }
-        withAnimation(.smooth(duration: 0.5)) { data = copy }
+        withAnimation(.move(0.5)) { data = copy }
         save()
         updateNotifications()
         updateCalendarSoon()
@@ -330,7 +330,7 @@ final class AppModel {
 
     func show(_ routine: UUID, after delay: Double = 0) {
         guard todaysRoutine.id != routine else { return shownRoutine = (routine, .now) }
-        withAnimation(.smooth(duration: 0.45).delay(delay)) {
+        withAnimation(.move(0.45).delay(delay)) {
             openTask = nil
             shownRoutine = (routine, .now)
         }
@@ -341,7 +341,7 @@ final class AppModel {
         return data.routineResult(of: routine.id, on: .now, calendar: calendar) != nil
     }
 
-    /// The small words under a routine on the line: when it starts, or how long it takes.
+    /// The small words under the name of a routine: when it starts, or how long it takes.
     func detail(of routine: DayRoutine) -> String {
         if isDone(routine) { return "Done" }
         let tasks = data.tasks(in: routine.id, on: .now, calendar: calendar)
@@ -355,12 +355,6 @@ final class AppModel {
         return data.routineAfter(todaysRoutine.id, at: .now, calendar: calendar).map { next in
             next.minutes.map { "\(next.name) is next, at \(timeText($0))." } ?? "\(next.name) is next."
         }
-    }
-
-    /// Where the light of the line should come from. Only once.
-    func takeLight() -> UUID? {
-        defer { lightFrom = nil }
-        return lightFrom
     }
 
     func removeRoutine(_ id: UUID) {
@@ -402,9 +396,9 @@ final class AppModel {
         ear?.start()
         guard isJustOpened else { return }
         // Back after a while, it is the one that fits the time again.
-        if let shown = shownRoutine, abs(shown.since.timeIntervalSinceNow) > 600 { withAnimation(.smooth(duration: 0.45)) { shownRoutine = nil } }
+        if let shown = shownRoutine, abs(shown.since.timeIntervalSinceNow) > 600 { withAnimation(.move(0.45)) { shownRoutine = nil } }
         // The result of one routine must not stand in the way of the next.
-        if hasSeveralRoutines, let ended = run?.endedAt, abs(ended.timeIntervalSinceNow) > 600 { withAnimation(.smooth(duration: 0.5)) { closeRun() } }
+        if hasSeveralRoutines, let ended = run?.endedAt, abs(ended.timeIntervalSinceNow) > 600 { withAnimation(.move(0.5)) { closeRun() } }
         island?.tryAgain()
         isJustOpened = false
         // A tapped notification or link arrives right after opening, and may want something else.
@@ -416,7 +410,7 @@ final class AppModel {
             return
         }
         guard data.startsOnOpening(at: .now, calendar: calendar) else { return }
-        withAnimation(.smooth) { startRoutineForNow() }
+        withAnimation(.move()) { startRoutineForNow() }
     }
 
     /// The app is no longer on the screen.
@@ -438,7 +432,7 @@ final class AppModel {
         wasSentElsewhere = place != .routine
         sheet = nil
         openTask = nil
-        withAnimation(.smooth(duration: 0.4)) { page = place }
+        withAnimation(.move(0.4)) { page = place }
     }
 
     private func followPage() {
@@ -446,7 +440,7 @@ final class AppModel {
         if let sheet { return openPage = sheet.id }
         pageTimer = Task {
             try? await Task.sleep(for: .milliseconds(600))
-            if !Task.isCancelled { withAnimation(.smooth(duration: 0.4)) { openPage = nil } }
+            if !Task.isCancelled { withAnimation(.move(0.4)) { openPage = nil } }
         }
     }
 
@@ -479,11 +473,11 @@ final class AppModel {
         if case .tasks(let routine, _) = target, todaysRoutines.contains(where: { $0.id == routine }) {
             sheet = nil
             show(routine, after: 0.4)
-            withAnimation(Motion.behindSheet) { page = .routine }
+            withAnimation(Motion.pageBehindSheet) { page = .routine }
         } else if case .newRoutines = target {
             sheet = nil
             if let new = data.moreRoutines.last { show(new.id, after: 0.4) }
-            withAnimation(Motion.behindSheet) { page = .routine }
+            withAnimation(Motion.pageBehindSheet) { page = .routine }
         } else {
             sheet = data.hasSeenIntro ? .profiles : nil
         }
@@ -518,7 +512,7 @@ final class AppModel {
         let tasks = todaysTasks, routine = todaysRoutine.id
         guard !tasks.isEmpty else { return }
         lastStep = .now
-        withAnimation(.smooth(duration: 0.5)) {
+        withAnimation(.move(0.5)) {
             openTask = nil
             change {
                 // The question about a time that was still running waits until later.
@@ -544,7 +538,6 @@ final class AppModel {
     func pauseRun() { step { $0.run?.pause(at: .now) } }
     func resumeRun() { step { $0.run?.resume(at: .now) } }
     func closeRun() {
-        lightFrom = run?.routine
         shownRoutine = nil
         change { $0.closeRun(at: .now, calendar: calendar) }
     }
@@ -587,15 +580,15 @@ final class AppModel {
         sheet = nil
         withAnimation(Motion.behindSheet) {
             change { $0.add(preset, replacing: replacing, to: todaysRoutine.id) }
-            page = .routine
         }
+        withAnimation(Motion.pageBehindSheet) { page = .routine }
     }
 
     /// From its editor: waits until the page is back in the task's row, so the row can be seen going.
     func deleteTaskAfterClosing(_ id: UUID) {
         Task {
             try? await Task.sleep(for: .seconds(0.45))
-            withAnimation(.smooth(duration: 0.4)) { change { $0.tasks.removeAll { $0.id == id } } }
+            withAnimation(.move(0.4)) { change { $0.tasks.removeAll { $0.id == id } } }
         }
     }
 
@@ -660,17 +653,17 @@ final class AppModel {
                 flying.insert(id)
             }
             try? await Task.sleep(for: .seconds(0.45))
-            withAnimation(.smooth(duration: 0.25)) { _ = flying.remove(id) }
+            withAnimation(.move(0.25)) { _ = flying.remove(id) }
         }
     }
 
     /// Puts a to-do or a list into a folder, or takes it out of all of them.
-    func move(_ id: UUID, to folder: UUID?) { withAnimation(.smooth(duration: 0.45)) { change { $0.move(id, to: folder) } } }
+    func move(_ id: UUID, to folder: UUID?) { withAnimation(.move(0.45)) { change { $0.move(id, to: folder) } } }
 
     /// Puts a to-do or a list in the bin, where it can be brought back.
     func throwAway(_ id: UUID) {
         let start = trash.rows[id]
-        withAnimation(.smooth(duration: 0.4)) { change { $0.throwAway(id, at: .now) } }
+        withAnimation(.move(0.4)) { change { $0.throwAway(id, at: .now) } }
         if let item = data.bin.first(where: { $0.id == id }) { trash.throwIn(item, from: start) }
     }
 
@@ -738,7 +731,7 @@ final class AppModel {
     func startTrack(of id: UUID, since start: Date = .now) { track { $0.startTrack(of: id, now: start) } }
     func finishTrack() { track { $0.finishTrack(now: .now) } }
     func answerTrack(uses: Bool) { track { $0.answerTrack(uses: uses, now: .now) } }
-    private func track(_ edit: @escaping (inout AppData) -> Void) { withAnimation(.smooth(duration: 0.4)) { step(edit) } }
+    private func track(_ edit: @escaping (inout AppData) -> Void) { withAnimation(.move(0.4)) { step(edit) } }
 
     // MARK: Quick tasks
 
@@ -754,7 +747,7 @@ final class AppModel {
 
     private func followQuick(at now: Date = .now) {
         let new = (data.quickTasks(at: now) + quickLeaving).sorted(by: QuickTask.inOrder)
-        if new != quick { withAnimation(.smooth(duration: 0.3)) { quick = new } }
+        if new != quick { withAnimation(.move(0.3)) { quick = new } }
     }
 
     /// The second half of a double tap must not start another one.
@@ -779,7 +772,7 @@ final class AppModel {
         guard let task = data.quick.first(where: { $0.id == id }) else { return }
         quickDone.insert(id)
         quickLeaving.append(task)
-        if openQuick == id { withAnimation(.smooth(duration: 0.25)) { openQuick = nil } }
+        if openQuick == id { withAnimation(.move(0.25)) { openQuick = nil } }
         change { $0.finishQuick(id, now: .now) }
         Task {
             // Just long enough to see the tick. Anyone who has to wait for more thinks that the tap did not count.
@@ -860,7 +853,7 @@ final class AppModel {
     func setReminders(on: Bool) async {
         guard on else {
             remindersBlocked = false
-            withAnimation(.smooth) { change { $0.disconnectReminders() } }
+            withAnimation(.move()) { change { $0.disconnectReminders() } }
             return
         }
         guard await reminders.askForAccess() else {
@@ -889,7 +882,7 @@ final class AppModel {
         await sendToReminders()
         guard let all = await reminders.reminders(hiding: [], known: data.linkedReminders) else { return nil }
         var copied: [RemoteReminder] = []
-        withAnimation(.smooth) { change(fromReminders: true) { copied = $0.copyReminders(all.filter { lists.contains($0.listID) }) } }
+        withAnimation(.move()) { change(fromReminders: true) { copied = $0.copyReminders(all.filter { lists.contains($0.listID) }) } }
         if copied.contains(where: \.reminds) { Task { await askForNotifications() } }
         return copied
     }
@@ -920,7 +913,7 @@ final class AppModel {
             guard data.reminders.isOn else { return }
             // Something changed here meanwhile: send that before listening, or it would be undone.
             if !toReminders.isEmpty { needsSync = true }
-            if !needsSync { withAnimation(.smooth) { change(fromReminders: true) { $0.merge(remote) } } }
+            if !needsSync { withAnimation(.move()) { change(fromReminders: true) { $0.merge(remote) } } }
         }
     }
 
@@ -1057,9 +1050,9 @@ final class AppModel {
     private func showEvents(at now: Date) {
         guard data.events.isOn || !events.isEmpty else { return }
         let left = data.events.isOn ? readEvents.left(at: now, calendar: calendar) : []
-        if left != events { withAnimation(.smooth) { events = left } }
+        if left != events { withAnimation(.move()) { events = left } }
         let next = left.firstClash(startingAt: now, minutes: data.minutes(of: todaysTasks))
-        if next != clash { withAnimation(.smooth) { clash = next } }
+        if next != clash { withAnimation(.move()) { clash = next } }
         if let eventsDay, eventsDay != calendar.startOfDay(for: now) {
             self.eventsDay = nil
             Task { await loadEvents() }
@@ -1148,7 +1141,7 @@ final class AppModel {
                         change(fromVault: true) { $0.takeVaultLines(from: merged) }
                         continue
                     }
-                    withAnimation(.smooth) { change(fromVault: true) { $0 = merged } }
+                    withAnimation(.move()) { change(fromVault: true) { $0 = merged } }
                     vaultData = data
                 }
                 vaultProblem = nil
@@ -1205,7 +1198,7 @@ final class AppModel {
         asksForMicrophone = true
         let isAllowed = await Microphone.ask()
         asksForMicrophone = false
-        withAnimation(.smooth) { isDeaf = !isAllowed }
+        withAnimation(.move()) { isDeaf = !isAllowed }
         followSound()
     }
 
@@ -1231,7 +1224,7 @@ final class AppModel {
             ear?.stop()
             ear = nil
         }
-        withAnimation(.smooth(duration: 0.4)) { heard = listens ? handsFree.map { Heard(sign: $0.sign, stage: $0.stage) } : nil }
+        withAnimation(.move(0.4)) { heard = listens ? handsFree.map { Heard(sign: $0.sign, stage: $0.stage) } : nil }
         // What they say about the next task depends on whether anybody listens when it starts.
         updateNotifications()
     }
@@ -1250,9 +1243,9 @@ final class AppModel {
         let isDone = sound.hear(sounds, at: .now)
         handsFree = sound
         let new = Heard(sign: sound.sign, stage: sound.stage)
-        if new != heard { withAnimation(.smooth(duration: 0.4)) { heard = new } }
+        if new != heard { withAnimation(.move(0.4)) { heard = new } }
         guard isDone else { return }
-        withAnimation(.smooth(duration: 0.5)) { finish(sound.task) }
+        withAnimation(.move(0.5)) { finish(sound.task) }
         guard let notice = data.heardNotice(for: sound.task, at: .now), !isSilent else { return }
         // While the page is on the screen it only makes its sound.
         Task { try? await Notifications.send(notice) }
@@ -1320,7 +1313,7 @@ final class AppModel {
     }
 
     private func setBlocked(_ blocked: Bool) {
-        if blocked != notificationsBlocked { withAnimation(.smooth) { notificationsBlocked = blocked } }
+        if blocked != notificationsBlocked { withAnimation(.move()) { notificationsBlocked = blocked } }
     }
 
     /// Plans in the background, one at a time. `force` hands everything to iOS again, not only what is different.

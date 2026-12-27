@@ -52,6 +52,8 @@ struct CornerShape: InsettableShape {
 extension EnvironmentValues {
     /// The style someone chose. Every card and button follows it.
     @Entry var corners = CornerStyle.smooth
+    /// A row that has the card behind it already.
+    @Entry var liesInRows = false
 }
 
 /// Rows that belong together: all on one card, or each on its own. The chosen corners decide that.
@@ -67,17 +69,18 @@ struct Rows<Content: View>: View {
     var body: some View {
         let isInk = Appearance.shared.isInk
         VStack(spacing: corners.gap) { content }
+            .environment(\.liesInRows, true)
             // One card behind them, so that no hole opens up while a row comes or goes.
-            .background { if corners.joinsRows { CornerShape(corners.card()).fill(Palette.card(fill, on: ground)).overlay { if isInk { CornerShape(corners.card()).strokeBorder(Palette.hairline, lineWidth: 1) } }.opacity(isThere || !awaitsFirst ? 1 : 0) } }
-            .onAppear { if awaitsFirst { withAnimation(.smooth(duration: 0.2).delay(0.4)) { isThere = true } } else { isThere = true } }
+            .background { if corners.joinsRows { Group { if ground == .wallpaper { WindowGlass(shape: CornerShape(corners.card())) } else { CornerShape(corners.card()).fill(Palette.card(fill, on: ground)) } }.overlay { if isInk { CornerShape(corners.card()).strokeBorder(Palette.hairline, lineWidth: 1) } }.opacity(isThere || !awaitsFirst ? 1 : 0) } }
+            .onAppear { if awaitsFirst { withAnimation(.move(0.2).delay(0.4)) { isThere = true } } else { isThere = true } }
     }
 }
 
 extension View {
     /// One row of `Rows`, or a card that stands alone. `line` is where the line below it begins, when all of them lie on one card.
     /// `isInside` is for a row on a card that holds more. It can't be told from that card until it is lifted off.
-    func tile(_ index: Int = 0, of count: Int = 1, isDone: Bool = false, isInside: Bool = false, isLifted: Bool = false, fill: Color = Palette.tile, line: CGFloat = 18) -> some View {
-        modifier(Tile(index: index, count: count, isDone: isDone, isInside: isInside, isLifted: isLifted, fill: fill, line: line))
+    func tile(_ index: Int = 0, of count: Int = 1, isDone: Bool = false, isInside: Bool = false, isLifted: Bool = false, isRaised: Bool = false, fill: Color = Palette.tile, line: CGFloat = 18) -> some View {
+        modifier(Tile(index: index, count: count, isDone: isDone, isInside: isInside, isLifted: isLifted, isRaised: isRaised, fill: fill, line: line))
     }
 
     /// One card for all that belongs together, whatever the chosen corners do with single rows.
@@ -92,12 +95,15 @@ extension View {
 
 private struct Tile: ViewModifier {
     @Environment(\.corners) private var corners
+    @Environment(\.liesInRows) private var liesInRows
     @Environment(\.cardGround) private var ground
     let index: Int
     let count: Int
     let isDone: Bool
     let isInside: Bool
     let isLifted: Bool
+    /// It lies above others. On a wallpaper it is solid then, or what it passes would shine through.
+    let isRaised: Bool
     let fill: Color
     let line: CGFloat
 
@@ -107,7 +113,17 @@ private struct Tile: ViewModifier {
         let isAlone = isDone && corners == .stacked
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.card(isInside && isLifted ? Palette.quiet : fill, on: ground), in: CornerShape(isInside || isAlone ? corners.card(isInside: isInside) : corners.card(index, of: count)))
+            .background {
+                let shape = CornerShape(isInside || isAlone ? corners.card(isInside: isInside) : corners.card(index, of: count))
+                if ground != .wallpaper { shape.fill(Palette.card(isInside && isLifted ? Palette.quiet : fill, on: ground)) }
+                else if isLifted { shape.fill(Palette.sheet) }
+                // Glass on glass would be darker than the rest.
+                else if !isInside {
+                    if !(liesInRows && corners.joinsRows) { WindowGlass(shape: shape, hasRim: count == 1 || !corners.joinsRows) }
+                    // As dark as the glass looks, or it would change its colour when it is let go.
+                    shape.fill(Color(hex: 0x231D2D)).overlay { shape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1) }.opacity(isRaised ? 1 : 0)
+                }
+            }
             // The lines of that look have cards that are barely lighter than the page, so each has a rim.
             .overlay { if isInk, !corners.joinsRows, !isInside { CornerShape(isAlone ? corners.card() : corners.card(index, of: count)).strokeBorder(Palette.hairline, lineWidth: 1).allowsHitTesting(false).accessibilityHidden(true) } }
             .overlay(alignment: .bottom) {
@@ -125,7 +141,7 @@ private struct OneCard: ViewModifier {
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.card(Palette.tile, on: ground))
+            .background { if ground == .wallpaper { WindowGlass(shape: CornerShape(corners.card())) } else { Palette.card(Palette.tile, on: ground) } }
             .clipShape(CornerShape(corners.card()))
             .inkOutline()
     }
@@ -133,16 +149,18 @@ private struct OneCard: ViewModifier {
 
 private struct OnCard: ViewModifier {
     @Environment(\.corners) private var corners
+    @Environment(\.isPressed) private var isPressed
     @Environment(\.cardGround) private var ground
     let fill: Color
 
-    func body(content: Content) -> some View { content.background(Palette.card(fill, on: ground), in: CornerShape(corners.card())).inkOutline() }
+    func body(content: Content) -> some View { content.lies(on: ground, fill: fill, in: CornerShape(Appearance.shared.motion.card(corners.card(), isPressed: isPressed))).inkOutline() }
 }
 
 private struct InkOutline: ViewModifier {
     @Environment(\.corners) private var corners
+    @Environment(\.isPressed) private var isPressed
 
     func body(content: Content) -> some View {
-        content.overlay { if Appearance.shared.isInk { CornerShape(corners.card()).strokeBorder(Palette.hairline, lineWidth: 1).allowsHitTesting(false).accessibilityHidden(true) } }
+        content.overlay { if Appearance.shared.isInk { CornerShape(Appearance.shared.motion.card(corners.card(), isPressed: isPressed)).strokeBorder(Palette.hairline, lineWidth: 1).allowsHitTesting(false).accessibilityHidden(true) } }
     }
 }

@@ -60,9 +60,9 @@ struct QuickEditor: View {
                 IconPicker(name: name, icon: $icon)
             }
             .padding(16)
-            .animation(.smooth(duration: 0.3), value: timing.way)
-            .animation(.smooth(duration: 0.3), value: reminders)
-            .animation(.smooth(duration: 0.3), value: minutes)
+            .animation(.move(0.3), value: timing.way)
+            .animation(.move(0.3), value: reminders)
+            .animation(.move(0.3), value: minutes)
         }
     }
 

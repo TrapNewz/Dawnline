@@ -8,13 +8,27 @@ import SwiftUI
     /// Only changed on the main thread, by `show`.
     private(set) var look = Look.dawn
     private(set) var tone = InkTone.white
+    /// How everything moves, in any theme.
+    private(set) var motion = MotionStyle.original
+    /// What the tabs lie on. The round buttons go with it.
+    private(set) var dock = DockStyle.glass
+
+    /// The strong colour of the wallpaper that is there, see `Wallpaper`.
+    private(set) var accent = Wallpaper.street.accent
 
     var isInk: Bool { look == .ink }
+    var isLiving: Bool { look == .living }
+    /// The large buttons have the strong colour of the theme.
+    var hasStrongButtons: Bool { look == .ink || look == .living }
 
     @MainActor func show(_ new: Look, _ newTone: InkTone) {
         if new != look { look = new }
         if newTone != tone { tone = newTone }
     }
+
+    @MainActor func colour(_ new: UInt32) { if new != accent { accent = new } }
+    @MainActor func move(_ new: MotionStyle) { if new != motion { motion = new } }
+    @MainActor func lay(on new: DockStyle) { if new != dock { dock = new } }
 }
 
 /// All colours of one theme, each for a light and a dark iPhone.

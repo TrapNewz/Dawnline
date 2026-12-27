@@ -17,11 +17,11 @@ struct RoutineScreen: View {
     /// One page all along. Only what is on it changes, so the sky stays and the sun can glide.
     /// With the dawn look, the running routine lies over it: night falls on this page, and lets it go again.
     var body: some View {
-        let isDawn = model.usesDawn(typeSize), isInk = model.usesInk(typeSize), isCovered = (isDawn || isInk) && model.isRunning
+        let isDawn = model.usesDawn(typeSize), isInk = model.usesInk(typeSize), isLiving = model.usesLiving(typeSize), isCovered = (isDawn || isInk || isLiving) && model.isRunning
         ZStack {
-            page(model.run, going: isDawn || isInk ? nil : going, isCovered: isCovered)
+            page(model.run, going: isDawn || isInk || isLiving ? nil : going, isCovered: isCovered)
                 .environment(\.colorScheme, isDawn ? model.outside : scheme)
-                .environment(\.cardGround, isDawn && model.isDark ? .night : .page)
+                .environment(\.cardGround, Appearance.shared.isLiving ? .wallpaper : isDawn && model.isDark ? .night : .page)
                 .accessibilityHidden(isCovered)
                 .allowsHitTesting(!isCovered)
             if isDawn {
@@ -29,6 +29,7 @@ struct RoutineScreen: View {
                 DawnRunPage(run: going, isDone: model.isLastDone, isEvening: model.isEveningRun, isLamp: model.isLampRun(scheme))
             }
             if isInk { InkRunPage(run: going, isDone: model.isLastDone) }
+            if isLiving { LivingRunPage(run: going) }
         }
         .background { if isDawn { DrawingWarmUp() } else if isInk { LinesWarmUp() } }
         .onChange(of: model.run, initial: true) { _, run in if !model.isRunning { below = run } }
@@ -49,7 +50,7 @@ struct RoutineScreen: View {
             .covered(isCovered)
         } line: {
             // Ink has no sky and no sun.
-            if !Appearance.shared.isInk { RoutineHorizon(run: going, sky: model.sky, isFull: over != nil || run == nil && model.routineResult != nil, isCalm: reduceMotion || TestSupport.isCalm)
+            if !Appearance.shared.hasStrongButtons { RoutineHorizon(run: going, sky: model.sky, isFull: over != nil || run == nil && model.routineResult != nil, isCalm: reduceMotion || TestSupport.isCalm)
                 .background { if !isCovered { crystal(isUp: going == nil) } } }
         } bottom: {
             ZStack(alignment: .top) {
@@ -132,7 +133,7 @@ struct MorningPage<Top: View, Line: View, Bottom: View>: View {
             .scrollIndicators(.hidden)
             .coversStatusBar(isDeep: isDeep)
             .background {
-                if Appearance.shared.isInk { Palette.page.ignoresSafeArea() } else { VStack(spacing: 0) {
+                if Appearance.shared.isLiving { Color.clear } else if Appearance.shared.isInk { Palette.page.ignoresSafeArea() } else { VStack(spacing: 0) {
                     SkyView(phase: phase)
                         .overlay { LinearGradient(stops: DawnColors.deepSky, startPoint: .top, endPoint: .bottom).opacity(isDeep ? 1 : 0) }
                     Palette.ground(on: ground).frame(height: geo.size.height * 0.2)
@@ -193,7 +194,7 @@ struct RunTopBar: View {
                 .asks("End your routine?", when: $confirmsEnd) {
                     Button("End routine", role: .destructive) {
                         confirmsEnd = false
-                        withAnimation(.smooth(duration: 0.5)) { model.closeRun() }
+                        withAnimation(.move(0.5)) { model.closeRun() }
                     }
                     .accessibilityIdentifier("endRoutine")
                     Button("Keep going") { confirmsEnd = false }
@@ -202,7 +203,7 @@ struct RunTopBar: View {
             EarChip()
             Spacer(minLength: 8)
             if !run.isPaused {
-                GlassIconButton(title: "Pause", symbol: "pause.fill") { withAnimation(.smooth) { model.pauseRun() } }.transition(.pop(reduceMotion))
+                GlassIconButton(title: "Pause", symbol: "pause.fill") { withAnimation(.move()) { model.pauseRun() } }.transition(.pop(reduceMotion))
             }
         }
     }
@@ -242,6 +243,7 @@ struct RunTitle: View {
 
     private var badge: (fill: Color, ink: Color) {
         switch place {
+        case .sky where Appearance.shared.isLiving, .ahead where Appearance.shared.isLiving: (Palette.tick, Palette.onTick)
         case .sky: (Palette.ground.opacity(0.6), Palette.ink)
         case .ahead: (.white.opacity(scheme == .dark ? 0.12 : 0.7), Palette.ink)
         // Colour comes with the light.
@@ -268,7 +270,7 @@ struct RunTitle: View {
                 // Counts up while paused, and down otherwise.
                 let shown = run.isPaused ? run.pauseLength(at: context.date).rounded(.down) : run.remaining(at: context.date).rounded(.up)
                 BigNumber(text: Self.clock(shown), countsDown: !run.isPaused)
-                    .animation(reduceMotion || TestSupport.isCalm ? nil : .snappy(duration: 0.3), value: Int(shown))
+                    .animation(reduceMotion || TestSupport.isCalm ? nil : .move(0.3, bounce: 0.15), value: Int(shown))
                     .accessibilityLabel(Text("\(Duration.seconds(shown).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))) \(run.isPaused ? "paused" : caption)"))
                     .accessibilityAddTraits(.updatesFrequently)
                     .accessibilityIdentifier("timer")
@@ -325,12 +327,12 @@ struct RunButtons: View {
 
     @ViewBuilder private var buttons: some View {
         if run.isPaused {
-            Button { withAnimation(.smooth) { model.resumeRun() } } label: { Label("Resume", systemImage: "play.fill") }
+            Button { withAnimation(.move()) { model.resumeRun() } } label: { Label("Resume", systemImage: "play.fill") }
                 .buttonStyle(MorphButtonStyle())
                 .accessibilityIdentifier("resume")
                 .transition(.swap(reduceMotion))
         } else if run.isResting {
-            HStack(spacing: 8) {
+            ButtonRow {
                 ZStack {
                     if run.timeUp == nil {
                         addMinute.transition(.swap(reduceMotion))
@@ -338,19 +340,19 @@ struct RunButtons: View {
                         ConfirmButton(task: task).transition(.swap(reduceMotion))
                     }
                 }
-                Button("Start now") { withAnimation(.smooth) { model.startNext(after: task.id) } }
+                Button("Start now") { withAnimation(.move()) { model.startNext(after: task.id) } }
                     .buttonStyle(MorphButtonStyle(kind: run.timeUp == nil ? .main : .tonal))
                     .accessibilityLabel("Start \(run.next?.name ?? "") now")
                     .accessibilityIdentifier("startNext")
             }
             .transition(.swap(reduceMotion))
         } else {
-            HStack(spacing: 8) {
+            ButtonRow {
                 addMinute
-                Button("Done") { withAnimation(.smooth) { model.finish(task.id) } }
+                Button("Done") { withAnimation(.move()) { model.finish(task.id) } }
                     .buttonStyle(MorphButtonStyle())
                     .accessibilityIdentifier("done")
-                Button("Skip") { withAnimation(.smooth) { model.startNext(after: task.id) } }
+                Button("Skip") { withAnimation(.move()) { model.startNext(after: task.id) } }
                     .buttonStyle(MorphButtonStyle(kind: .tonal))
                     .frame(maxWidth: 104)
             }
@@ -361,7 +363,7 @@ struct RunButtons: View {
 
 private extension RunButtons {
     var addMinute: some View {
-        Button("+1 min") { withAnimation(.smooth) { model.addMinute(to: task.id) } }
+        Button("+1 min") { withAnimation(.move()) { model.addMinute(to: task.id) } }
             .buttonStyle(MorphButtonStyle(kind: .tonal))
             .accessibilityLabel("Add 1 minute")
             .frame(maxWidth: 104)
@@ -374,7 +376,7 @@ private struct ConfirmButton: View {
     let task: RoutineTask
 
     var body: some View {
-        Button("I did it") { withAnimation(.smooth) { model.finish(task.id) } }
+        Button("I did it") { withAnimation(.move()) { model.finish(task.id) } }
             .buttonStyle(MorphButtonStyle())
             .accessibilityLabel("I did it: \(task.name)")
             .accessibilityIdentifier("confirm")
@@ -403,7 +405,7 @@ private struct TaskDots: View {
                     .transition(.pop(reduceMotion))
             }
         }
-        .animation(.smooth, value: window)
+        .animation(.move(), value: window)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Task \(run.index + 1) of \(run.tasks.count), \(run.finished.count) done")
     }
@@ -421,11 +423,11 @@ private struct DoneBadge: View {
 
     var body: some View {
         let isSet = isHere || reduceMotion
-        Badge(symbol: "checkmark", size: 64, scalloped: isSet, fill: Palette.ground.opacity(0.6), ink: Palette.ink)
+        Badge(symbol: "checkmark", size: 64, scalloped: isSet, fill: Appearance.shared.isLiving ? Palette.tick : Palette.ground.opacity(0.6), ink: Appearance.shared.isLiving ? Palette.onTick : Palette.ink)
             .rotationEffect(.degrees(isSet || awaitsSun ? 0 : -80))
             .scaleEffect(isSet ? 1 : 0.5)
             .opacity(isSet || !awaitsSun ? 1 : 0)
-            .onAppear { withAnimation(awaitsSun ? .spring(duration: 0.6, bounce: 0.45).delay(SunLeap.landing - 0.06) : .spring(duration: 0.8, bounce: 0.4).delay(0.15)) { isHere = true } }
+            .onAppear { withAnimation(awaitsSun ? .move(0.6, bounce: 0.45).delay(SunLeap.landing - 0.06) : .move(0.8, bounce: 0.4).delay(0.15)) { isHere = true } }
             .onGeometryChange(for: CGPoint.self) { CGPoint(x: $0.frame(in: .global).midX, y: $0.frame(in: .global).midY) } action: { model.badgeSpot = Spot(Double($0.x), Double($0.y)) }
     }
 }
@@ -448,7 +450,7 @@ private struct SummaryTop: View {
             Spacer(minLength: 24)
             DoneBadge(awaitsSun: awaitsSun)
             Text(title).font(.title.weight(.semibold)).foregroundStyle(Palette.ink).padding(.top, 8).accessibilityAddTraits(.isHeader)
-            BigNumber(text: "\(run.finished.count) of \(run.tasks.count)", size: 84).animation(.snappy(duration: 0.3), value: run.finished.count)
+            BigNumber(text: "\(run.finished.count) of \(run.tasks.count)", size: 84).animation(.move(0.3, bounce: 0.15), value: run.finished.count)
             Text(run.timeUp == nil ? (run.tasks.count == 1 ? "task finished" : "tasks finished") : "Time's up for \(run.current.name)").foregroundStyle(Palette.ink.opacity(0.8))
             Spacer(minLength: 96)
         }
@@ -465,17 +467,17 @@ private struct SummaryBottom: View {
     var body: some View {
         VStack(spacing: 24) {
             TaskDots(run: run)
-            HStack(spacing: 8) {
+            ButtonRow {
                 ZStack {
                     if run.timeUp == nil {
-                        Button("Start again") { withAnimation(.smooth(duration: 0.5)) { model.leaveResult(startsAgain: true) } }
+                        Button("Start again") { withAnimation(.move(0.5)) { model.leaveResult(startsAgain: true) } }
                             .buttonStyle(MorphButtonStyle(kind: .tonal))
                             .transition(.swap(reduceMotion))
                     } else {
                         ConfirmButton(task: run.current).transition(.swap(reduceMotion))
                     }
                 }
-                Button("Close") { withAnimation(.smooth(duration: 0.5)) { model.leaveResult() } }.buttonStyle(MorphButtonStyle(kind: run.timeUp == nil ? .main : .tonal))
+                Button("Close") { withAnimation(.move(0.5)) { model.leaveResult() } }.buttonStyle(MorphButtonStyle(kind: run.timeUp == nil ? .main : .tonal))
             }
         }
     }
@@ -502,7 +504,7 @@ private struct StartTop: View {
             }
             Spacer(minLength: 40)
             if result != nil {
-                Badge(symbol: "checkmark", size: 64, scalloped: true, fill: Palette.ground.opacity(0.6), ink: Palette.ink).padding(.bottom, 4).transition(.pop(reduceMotion))
+                Badge(symbol: "checkmark", size: 64, scalloped: true, fill: Appearance.shared.isLiving ? Palette.tick : Palette.ground.opacity(0.6), ink: Appearance.shared.isLiving ? Palette.onTick : Palette.ink).padding(.bottom, 4).transition(.pop(reduceMotion))
             }
             Text(title)
                 .multilineTextAlignment(.center)
@@ -513,6 +515,7 @@ private struct StartTop: View {
             Text(summary).font(.title3).foregroundStyle(Palette.ink.opacity(0.8)).multilineTextAlignment(.center).contentTransition(.numericText())
             Spacer(minLength: 96)
         }
+        .readsOnWallpaper()
     }
 
     private var title: LocalizedStringKey {
@@ -551,6 +554,8 @@ private struct StartBottom: View {
 
     /// The order of the tasks is being changed.
     @State private var isMoving = false
+    /// The routines of today are out as cards.
+    @State private var isPicking = false
 
     private var isDone: Bool { model.routineResult != nil }
     /// A further routine has its start time on its own page.
@@ -563,59 +568,80 @@ private struct StartBottom: View {
     var body: some View {
         let routine = model.todaysRoutine, tasks = model.todaysTasks, today = Set(tasks.map(\.id)), others = model.data.tasks(in: routine.id).filter { !today.contains($0.id) }
         VStack(alignment: .leading, spacing: 28) {
-            ZStack {
-                if tasks.isEmpty {
-                    Button("Add a task") { model.sheet = .newTask }.buttonStyle(MorphButtonStyle()).transition(.swap(reduceMotion))
+            VStack(spacing: 10) {
+                if model.hasSeveralRoutines { RoutineSwitch(routine: routine, detail: model.detail(of: routine), isOpen: $isPicking).transition(.settle(reduceMotion)) }
+                if isPicking {
+                    RoutineCards(routines: model.todaysRoutines, shown: routine.id) { routine in
+                        withAnimation(.move(0.45, bounce: 0.12)) { isPicking = false }
+                        model.show(routine.id)
+                    }
+                    // They go at once, or they would shine through under Start.
+                    .transition(.asymmetric(insertion: .settle(reduceMotion), removal: .opacity.animation(.easeOut(duration: 0.1))))
                 } else {
-                    Button(isDone ? "Start again" : "Start") { withAnimation(.smooth(duration: 0.5)) { model.startRoutine() } }
-                        .buttonStyle(MorphButtonStyle(kind: isDone ? .tonal : .main))
-                        // The strongest thing on the page. It steps back while a card is open, or its ends would stick out beside it.
-                        .opacity(model.openTask == nil ? 1 : 0.3)
-                        // In Ink this button becomes the line that falls down.
-                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { model.startFrame = $0 }
-                        .accessibilityIdentifier("start")
-                        // On its way out of the screen it fades, or it would be a dark smear behind the clock.
-                        .visualEffect { content, place in
-                            let top = Double(place.frame(in: .global).minY)
-                            return content.opacity(min(1, max(0, (top - 4) / 52)))
+                    ZStack {
+                        if tasks.isEmpty {
+                            Button("Add a task") { model.sheet = .newTask }.buttonStyle(MorphButtonStyle()).transition(.swap(reduceMotion))
+                        } else {
+                            Button(isDone ? "Start again" : "Start") { withAnimation(.move(0.5)) { model.startRoutine() } }
+                                .buttonStyle(MorphButtonStyle(kind: isDone ? .tonal : .main))
+                                // The strongest thing on the page. It steps back while a card is open, or its ends would stick out beside it.
+                                .opacity(model.openTask == nil ? 1 : 0.3)
+                                // In Ink this button becomes the line that falls down.
+                                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { model.startFrame = $0 }
+                                .accessibilityIdentifier("start")
+                                // On its way out of the screen it fades, or it would be a dark smear behind the clock.
+                                .visualEffect { content, place in
+                                    let top = Double(place.frame(in: .global).minY)
+                                    return content.opacity(min(1, max(0, (top - 24) / 38)))
+                                }
+                                .transition(.swap(reduceMotion))
                         }
-                        .transition(.swap(reduceMotion))
+                    }
                 }
             }
-            if model.hasSeveralRoutines { RoutineLine().transition(.settle(reduceMotion)) }
-            if asksForTime || model.notificationsBlocked || water(in: tasks) != nil || model.data.trackedTask != nil {
-                VStack(spacing: 12) {
-                    if let track = model.data.track, let task = model.data.trackedTask {
-                        TrackRow(task: task, track: track) { model.openTracking(among: tasks, from: $0) }.transition(.settle(reduceMotion))
-                    }
-                    if asksForTime {
-                        HintCard(title: "Set a start time", text: "Be told when your routine starts") { model.sheet = .startTime }.opensPage("startTime").transition(.settle(reduceMotion))
-                    } else if model.notificationsBlocked {
-                        HintCard(title: "Turn on notifications", text: "They are off, so your start time can't reach you") {
-                            if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+            // The rest of the page steps back while a routine is picked.
+            Group {
+                if asksForTime || model.notificationsBlocked || water(in: tasks) != nil || model.data.trackedTask != nil {
+                    VStack(spacing: 12) {
+                        if let track = model.data.track, let task = model.data.trackedTask {
+                            TrackRow(task: task, track: track) { model.openTracking(among: tasks, from: $0) }.transition(.settle(reduceMotion))
                         }
-                        .transition(.settle(reduceMotion))
+                        if asksForTime {
+                            HintCard(title: "Set a start time", text: "Be told when your routine starts") { model.sheet = .startTime }.opensPage("startTime").transition(.settle(reduceMotion))
+                        } else if model.notificationsBlocked {
+                            HintCard(title: "Turn on notifications", text: "They are off, so your start time can't reach you") {
+                                if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                            }
+                            .transition(.settle(reduceMotion))
+                        }
+                        if let water = water(in: tasks) { WaterCard(bottleML: water.bottleML, goal: water.goal).transition(.settle(reduceMotion)) }
                     }
-                    if let water = water(in: tasks) { WaterCard(bottleML: water.bottleML, goal: water.goal).transition(.settle(reduceMotion)) }
+                    .transition(.settle(reduceMotion))
                 }
-                .transition(.settle(reduceMotion))
-            }
-            // Each routine has its own list. One takes the place of the other.
-            ZStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 28) {
-                    if !tasks.isEmpty { list(of: tasks, canMove: tasks.count > 1 || others.count > 1).transition(.settle(reduceMotion)) }
-                    if !others.isEmpty { OtherDays(tasks: others, isMoving: isMoving).transition(.settle(reduceMotion)) }
+                // Each routine has its own list. One takes the place of the other.
+                ZStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 28) {
+                        if !tasks.isEmpty { list(of: tasks, canMove: tasks.count > 1 || others.count > 1).arrives(3).transition(.settle(reduceMotion)) }
+                        if !others.isEmpty { OtherDays(tasks: others, isMoving: isMoving).transition(.settle(reduceMotion)) }
+                    }
+                    .id(routine.id)
+                    .transition(.swap(reduceMotion))
                 }
-                .id(routine.id)
-                .transition(.swap(reduceMotion))
+                if !model.hasSeveralRoutines, !tasks.isEmpty || !others.isEmpty { AddRoutineRow().arrives(4).transition(.settle(reduceMotion)) }
+                if !model.events.isEmpty { EventList().transition(.settle(reduceMotion)) }
+                if model.data.suggestsPresets { PresetSuggestions().transition(.settle(reduceMotion)) }
             }
-            if !model.hasSeveralRoutines, !tasks.isEmpty || !others.isEmpty { AddRoutineRow().transition(.settle(reduceMotion)) }
-            if !model.events.isEmpty { EventList().transition(.settle(reduceMotion)) }
-            if model.data.suggestsPresets { PresetSuggestions().transition(.settle(reduceMotion)) }
+            .opacity(isPicking ? 0.3 : 1)
+            .allowsHitTesting(!isPicking)
+            .accessibilityHidden(isPicking)
         }
         .padding(.bottom, 8)
-        .onChange(of: model.isRunning) { isMoving = false }
-        .onChange(of: routine.id) { isMoving = false }
+        .onChange(of: model.isRunning) { (isMoving, isPicking) = (false, false) }
+        .onChange(of: routine.id) {
+            isMoving = false
+            withAnimation(.move(0.45)) { isPicking = false }
+        }
+        .onChange(of: model.hasSeveralRoutines) { if !model.hasSeveralRoutines { isPicking = false } }
     }
 
     private func list(of tasks: [RoutineTask], canMove: Bool) -> some View {

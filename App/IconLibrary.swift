@@ -58,8 +58,8 @@ struct IconPicker: View {
                 .scrollIndicators(.hidden)
                 .frame(height: 106)
                 .padding(.vertical, 10)
-                .animation(.smooth(duration: 0.3), value: choices)
-                .onChange(of: name) { if let first = choices.first { withAnimation(.smooth(duration: 0.3)) { scroller.scrollTo(first, anchor: .leading) } } }
+                .animation(.move(0.3), value: choices)
+                .onChange(of: name) { if let first = choices.first { withAnimation(.move(0.3)) { scroller.scrollTo(first, anchor: .leading) } } }
             }
             Divider().padding(.leading, 18)
             Button { showsAll = true } label: {

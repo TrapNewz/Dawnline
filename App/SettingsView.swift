@@ -16,9 +16,10 @@ struct SettingsView: View {
                     row("Bin", "Deleted to-dos and lists", "trash.fill", .green, value: model.data.bin.isEmpty ? Text("Empty") : Text("\(model.data.bin.count)")) { BinPage().closesSettings() }
                 }
                 Section("Customize") {
-                    row("Theme", "Look and motion", "circle.lefthalf.filled", .violet, value: Text(model.data.look.title)) { ThemePage().closesSettings() }
+                    row("Theme", "Colours and pictures", "circle.lefthalf.filled", .violet, value: Text(model.data.look.title)) { ThemePage().closesSettings() }
+                    row("Animations", "How it all moves", "sparkles", .orange, value: Text(model.data.motion.title)) { MotionPage().closesSettings() }
+                    row("Dock", "Look, movement and blur", "dock.rectangle", .blue, value: Text(model.data.dock.title)) { DockPage().closesSettings() }
                     row("Corners", "Cards and buttons", "rectangle.grid.1x2.fill", .pink, value: Text(model.data.corners.title)) { CornerPage().closesSettings() }
-                    row("Editing tasks", "Cards or one page", "rectangle.stack.fill", .orange, value: Text(model.data.editStyle.title)) { EditStylePage().closesSettings() }
                     row("App icon", "On your Home Screen", "app.fill", .blue, value: Text((AppIcon.current ?? .dawn).title)) { AppIconPage().closesSettings() }
                     row("Dynamic Island", "And on the Lock Screen", "platter.filled.top.iphone", .green, value: Text(model.data.live.showsTimers || model.data.live.showsLeft ? "On" : "Off")) { LivePage() }
                 }
@@ -28,8 +29,8 @@ struct SettingsView: View {
                 }
             }
             // All of it fits on a normal iPhone without scrolling.
-            .listSectionSpacing(18)
-            .animation(.smooth, value: model.notificationsBlocked)
+            .listSectionSpacing(14)
+            .animation(.move(), value: model.notificationsBlocked)
             .settingsPage("Settings")
         }
     }
@@ -42,8 +43,8 @@ struct SettingsView: View {
         return count == 0 ? "Off" : "\(count) on"
     }
 
-    private func row(_ title: LocalizedStringKey, _ detail: LocalizedStringKey, _ symbol: String, _ tint: Tint, value: Text? = nil, @ViewBuilder page: () -> some View) -> some View {
-        NavigationLink(destination: page()) {
+    private func row(_ title: LocalizedStringKey, _ detail: LocalizedStringKey, _ symbol: String, _ tint: Tint, value: Text? = nil, @ViewBuilder page: @escaping () -> some View) -> some View {
+        PushRow(page: page) {
             HStack(spacing: 14) {
                 Badge(symbol: symbol, size: 40, fill: tint.fill, ink: tint.ink)
                 VStack(alignment: .leading, spacing: 2) {
@@ -117,7 +118,7 @@ struct StartTimePage: View {
     var body: some View {
         PlainForm {
             Section {
-                Toggle("Start time", isOn: reminds.animation(.smooth)).accessibilityIdentifier("startTime")
+                Toggle("Start time", isOn: reminds.animation(.move())).accessibilityIdentifier("startTime")
                 if model.data.morning.reminds {
                     DatePicker("Time", selection: model.setting(\.morning.minutes).time(in: model.calendar), displayedComponents: .hourAndMinute)
                     Toggle("Remind me every 2 minutes", isOn: model.setting(\.morning.repeats)).accessibilityIdentifier("repeats")
@@ -128,14 +129,14 @@ struct StartTimePage: View {
             }
             NotificationsOff()
             Section {
-                NavigationLink("When you get up", destination: WakePage().closesSettings())
-                NavigationLink("Open by itself", destination: ShortcutGuide().closesSettings())
+                PushRow("When you get up") { WakePage().closesSettings() }
+                PushRow("Open by itself") { ShortcutGuide().closesSettings() }
             } footer: {
                 Text("With Apple's Shortcuts app, Dawnline can tell you that your routine is ready as soon as you're up, or open at a set time.")
             }
         }
-        .animation(.smooth, value: model.notificationsBlocked)
-        .animation(.smooth, value: model.data.morning)
+        .animation(.move(), value: model.notificationsBlocked)
+        .animation(.move(), value: model.data.morning)
         .settingsPage("Start time")
     }
 
@@ -163,18 +164,19 @@ private struct RoutineSettings: View {
                 Text("A cooldown is the break between two tasks. To change a single one, tap its task on the Routine page. While your routine is paused, a notification comes every 5 minutes, for up to 2 hours, until you go on.")
             }
             Section {
-                NavigationLink { DayRoutineList().closesSettings() } label: {
+                PushRow { DayRoutineList().closesSettings() } label: {
                     if model.hasSeveralRoutines { LabeledContent("Routines", value: "\(model.todaysRoutines.count)") } else { Text("Routines") }
                 }
-                NavigationLink { ProfileList().closesSettings() } label: {
+                PushRow { ProfileList().closesSettings() } label: {
                     // With an empty value VoiceOver would have no name for the row.
                     if model.data.usesProfiles { LabeledContent("Profiles", value: model.todaysProfile.name) } else { Text("Profiles") }
                 }
-                NavigationLink("Packs", destination: PackList().closesSettings())
-                NavigationLink("Ready-made routines", destination: PresetList().closesSettings())
+                PushRow("Packs") { PackList().closesSettings() }
+                PushRow { EditStylePage().closesSettings() } label: { LabeledContent("Editing tasks") { Text(model.data.editStyle.title) } }
+                PushRow("Ready-made routines") { PresetList().closesSettings() }
             }
             Section {
-                Toggle("Suggest routines", isOn: model.setting(\.suggestsPresets).animation(.smooth)).accessibilityIdentifier("suggestsPresets")
+                Toggle("Suggest routines", isOn: model.setting(\.suggestsPresets).animation(.move())).accessibilityIdentifier("suggestsPresets")
             } footer: {
                 Text("Shows ready-made routines on the start screen.")
             }
@@ -212,7 +214,7 @@ private struct LivePage: View {
                 Text("How many of today's tasks are still open, while no timer runs.")
             }
         }
-        .animation(.smooth, value: isBlocked)
+        .animation(.move(), value: isBlocked)
         .task(id: scenePhase) { isBlocked = IslandKeeper.isBlocked }
         .settingsPage("Dynamic Island")
     }
@@ -224,11 +226,11 @@ private struct ConnectionsPage: View {
     var body: some View {
         PlainForm {
             Section {
-                NavigationLink { CalendarPage().closesSettings() } label: {
+                PushRow { CalendarPage().closesSettings() } label: {
                     LabeledContent("Calendar", value: model.eventsBlocked ? "Needs attention" : model.data.events.isOn || model.data.events.addsTasks ? "On" : "Off")
                 }
-                NavigationLink { RemindersPage().closesSettings() } label: { LabeledContent("Reminders", value: model.remindersBlocked ? "Needs attention" : model.data.reminders.isOn ? "On" : "Off") }
-                NavigationLink { ObsidianPage().closesSettings() } label: {
+                PushRow { RemindersPage().closesSettings() } label: { LabeledContent("Reminders", value: model.remindersBlocked ? "Needs attention" : model.data.reminders.isOn ? "On" : "Off") }
+                PushRow { ObsidianPage().closesSettings() } label: {
                     LabeledContent("Obsidian", value: model.vaultProblem != nil ? "Needs attention" : model.data.vault?.name ?? "Off")
                 }
             } footer: {

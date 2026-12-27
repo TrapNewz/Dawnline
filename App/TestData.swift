@@ -130,8 +130,12 @@ extension TestSupport {
 
         if arguments.contains("-classic") { data.look = .classic }
         if arguments.contains("-ink") { data.look = .ink }
+        if arguments.contains("-living") { data.look = .living }
         if arguments.contains("-atNight") { data.linesAtNight = true }
         if arguments.contains("-gold") { (data.look, data.inkTone) = (.ink, .gold) }
+        if let place = arguments.firstIndex(of: "-dock"), let style = arguments.dropFirst(place + 1).first.flatMap(DockStyle.init) { data.dock = style }
+        if let place = arguments.firstIndex(of: "-dockMotion"), let motion = arguments.dropFirst(place + 1).first.flatMap(DockMotion.init) { data.dockMotion = motion }
+        if let place = arguments.firstIndex(of: "-dockBlur"), let blur = arguments.dropFirst(place + 1).first.flatMap(Double.init) { data.dockGround = DockGround(blur: blur, cover: 0.35) }
         // "-glass 1" starts with dark glass, "-glass -1" with clear glass.
         if let place = arguments.firstIndex(of: "-glass"), let level = arguments.dropFirst(place + 1).first.flatMap(Double.init) { data.glass = level }
         // Three short tasks with four seconds between them, to see all of a routine.
@@ -181,6 +185,8 @@ extension TestSupport {
             if arguments.contains("-tracked") { data.finishTrack(now: now.addingTimeInterval(4)) }
         }
         // "-corners leaf" starts in that style.
+        // "-moves expressive" starts with that kind of animation.
+        if let place = arguments.firstIndex(of: "-moves"), let style = arguments.dropFirst(place + 1).first.flatMap(MotionStyle.init) { data.motion = style }
         if let place = arguments.firstIndex(of: "-corners"), let style = arguments.dropFirst(place + 1).first.flatMap(CornerStyle.init) { data.corners = style }
 
         if let level {

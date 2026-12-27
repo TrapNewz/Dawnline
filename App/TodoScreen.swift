@@ -51,9 +51,10 @@ struct TodoScreen: View {
             .scrollIndicators(.hidden)
             .coversStatusBar(isDeep: hasSky && land == .soft)
             .environment(\.colorScheme, hasSky ? model.outside : scheme)
+            .environment(\.cardGround, Appearance.shared.isLiving ? .wallpaper : .page)
             .background {
                 ZStack {
-                    if hasSky { HourSky(isSoft: scheme == .dark) } else {
+                    if hasSky { HourSky(isSoft: scheme == .dark) } else if !Appearance.shared.isLiving {
                         Palette.page.overlay(alignment: .top) { LinearGradient(colors: [Palette.skyTop, Palette.page], startPoint: .top, endPoint: .bottom).frame(height: 320) }
                     }
                 }
@@ -114,7 +115,7 @@ struct TodoScreen: View {
                             let y = Double(edge.frame(in: .global).maxY) - DawnEdge.foot
                             return y > bar ? 0 : y > 40 ? 1 : 2
                         } action: { now in
-                            withAnimation(.smooth(duration: 0.3)) { (lit, model.barIsLit) = (now, now > 0 && !(isDay && model.isDark)) }
+                            withAnimation(.move(0.3)) { (lit, model.barIsLit) = (now, now > 0 && !(isDay && model.isDark)) }
                         }
                         .zIndex(-1)
                 case .done:
@@ -160,7 +161,7 @@ struct TodoScreen: View {
             for _ in 0..<40 where room < y - 1 { try? await Task.sleep(for: .milliseconds(25)) }
             for turn in 0..<3 {
                 // A hair further each time, or it would be the same wish as before.
-                withAnimation(reduceMotion ? nil : .smooth(duration: 0.5)) { position.scrollTo(y: y + Double(turn) * 0.1) }
+                withAnimation(reduceMotion ? nil : .move(0.5)) { position.scrollTo(y: y + Double(turn) * 0.1) }
                 try? await Task.sleep(for: .milliseconds(150))
                 // It is on its way, or someone moves it by hand.
                 if abs(model.todoScroll - start) > 1 { return }
@@ -185,7 +186,7 @@ struct TodoScreen: View {
                 Text(view.hidden.isEmpty ? "Everything is done." : "Some sections are hidden.")
             } actions: {
                 if !view.hidden.isEmpty {
-                    Button("Show everything") { withAnimation(.smooth) { model.change { $0.todoView.hidden = [] } } }
+                    Button("Show everything") { withAnimation(.move()) { model.change { $0.todoView.hidden = [] } } }
                         .buttonStyle(MorphButtonStyle(kind: .tonal, height: 52)).frame(width: 220)
                 }
             }
@@ -199,6 +200,7 @@ struct TodoScreen: View {
                 PartTitle(part: .today, count: sections.today.count { !$0.isDone })
                 rows(sections.today)
             }
+            .arrives(0)
             .transition(.settle(reduceMotion))
         }
         if shown.contains(.folders) {
@@ -206,6 +208,7 @@ struct TodoScreen: View {
                 PartTitle(part: .folders, count: sections.folders.count)
                 ForEach(sections.folders) { FolderGroup(section: $0).transition(.settle(reduceMotion)) }
             }
+            .arrives(1)
             .transition(.settle(reduceMotion))
         }
         if shown.contains(.lists) {
@@ -213,6 +216,7 @@ struct TodoScreen: View {
                 PartTitle(part: .lists, count: sections.lists.count)
                 ForEach(sections.lists) { ListGroup(list: $0, flies: isDawn).transition(.settle(reduceMotion)) }
             }
+            .arrives(2)
             .transition(.settle(reduceMotion))
         }
         if shown.contains(.upcoming) { UpcomingSection(items: sections.upcoming).transition(.settle(reduceMotion)) }
@@ -221,7 +225,7 @@ struct TodoScreen: View {
 
     private func finishedBefore(_ sections: TodoSections) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Button { withAnimation(.spring(duration: 0.45, bounce: 0.18)) { model.showsDone.toggle() } } label: {
+            Button { withAnimation(.move(0.45, bounce: 0.18)) { model.showsDone.toggle() } } label: {
                 PartTitle(part: .done, count: sections.done.count, isOpen: model.showsDone).frame(minHeight: 44)
             }
             .buttonStyle(.press(0.98))
@@ -236,7 +240,7 @@ struct TodoScreen: View {
                 VStack(spacing: 10) {
                     rows(isCut ? Array(sections.done.prefix(20)) : sections.done)
                     if isCut {
-                        Button("Show all \(sections.done.count)") { withAnimation(.smooth) { showsAllDone = true } }
+                        Button("Show all \(sections.done.count)") { withAnimation(.move()) { showsAllDone = true } }
                             .buttonStyle(MorphButtonStyle(kind: .tonal, height: 48))
                             .frame(width: 180)
                             .transition(.settle(reduceMotion))
@@ -367,7 +371,7 @@ struct TodoRow: View {
             }
             .buttonStyle(.press(0.98))
             .accessibilityHint("Opens it to make changes")
-            Button { withAnimation(.smooth(duration: 0.3)) { model.toggle(item) } } label: {
+            Button { withAnimation(.move(0.3)) { model.toggle(item) } } label: {
                 TickMark(on: item.isDone).frame(width: isInside ? 48 : 52, height: isInside ? 48 : 52).contentShape(.rect)
             }
             .buttonStyle(.press(0.8))

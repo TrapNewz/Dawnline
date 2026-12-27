@@ -13,6 +13,8 @@ struct BottomBar: View {
     @State private var tabsWidth: CGFloat = 232
     @State private var barWidth: CGFloat = 362
     @State private var gain: Gain?
+    /// With living wallpapers: the tab whose mark is open. Nil while the comet is in the air.
+    @State private var lit: AppModel.Page?
 
     private struct Gain: Equatable {
         let id = UUID()
@@ -24,6 +26,10 @@ struct BottomBar: View {
     private var isCalm: Bool { reduceMotion || TestSupport.isCalm }
     /// Ink has a dot that hops, and no comet that flies.
     private var isInk: Bool { Appearance.shared.isInk }
+    /// The theme with wallpapers has a comet of its own, which needs none of this.
+    private var isLiving: Bool { Appearance.shared.isLiving }
+    /// The docks without glass have movements of their own, too.
+    private var hasGlass: Bool { Appearance.shared.dock.isGlass }
     private var stage: Stage { model.data.journey.stage }
     private var crystal: Crystal { model.data.journey.flying }
 
@@ -33,17 +39,27 @@ struct BottomBar: View {
     }
 
     var body: some View {
-        TimelineView(.animation(paused: !isMoving)) { time in
-            bar(flight.jump(at: time.date, stage: stage, crystal: crystal, tab: model.page.rawValue, places: places))
+        Group {
+            if hasGlass {
+                TimelineView(.animation(paused: !isMoving)) { time in
+                    bar(flight.jump(at: time.date, stage: stage, crystal: crystal, tab: model.page.rawValue, places: places))
+                }
+            } else { DockBar() }
         }
-        .overlay(alignment: .topLeading) { gainBubble }
+        .overlay(alignment: hasGlass ? .topLeading : .top) { gainBubble }
         .padding(.horizontal, Self.margin)
         .padding(.bottom, 6)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .onChange(of: model.page) { _, page in
-            guard !isCalm, !isInk else { return }
+            guard hasGlass, !isCalm, !isInk, !isLiving else { return }
             flight.go(to: page.rawValue)
             move()
+        }
+        .task(id: model.page) {
+            guard isLiving, !isCalm, lit != nil else { return lit = model.page }
+            lit = nil
+            try? await Task.sleep(for: .seconds(TabHop.lands))
+            if !Task.isCancelled { lit = model.page }
         }
         .task(id: starts) {
             while isMoving {
@@ -57,7 +73,7 @@ struct BottomBar: View {
             guard !isCalm, stage >= .brightComet else { return }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(9))
-                guard !Task.isCancelled, !isMoving, !isInk else { continue }
+                guard !Task.isCancelled, hasGlass, !isMoving, !isInk, !isLiving else { continue }
                 flight.shine()
                 move()
             }
@@ -70,7 +86,7 @@ struct BottomBar: View {
             if isLevel { AccessibilityNotification.Announcement("You reached level \(level)").post() }
         }
         .onChange(of: stage) {
-            guard !isCalm, !isInk else { return }
+            guard hasGlass, !isCalm, !isInk, !isLiving else { return }
             flight.celebrate()
             move()
         }
@@ -92,11 +108,12 @@ struct BottomBar: View {
                 item(.quick, "Quick", jump) { Image(systemName: QuickTask.symbol) }
                 item(.journey, "Journey", jump) { CometGlyph().stroke(style: StrokeStyle(lineWidth: isInk ? 1.6 : 2.2, lineCap: .round)).frame(width: 24, height: 21) }
             }
-            .background { if !isCalm, !isInk { TabHighlight(jump: jump) } }
+            .background { if isLiving { NeonTabMark(tabs: places.tabs, tab: model.page.rawValue, width: places.tabWidth, isCalm: isCalm) } else if !isCalm, !isInk { TabHighlight(jump: jump) } }
             .padding(4)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { tabsWidth = $0 }
             .overlay { if isInk { InkDot(tabs: places.tabs, tab: model.page.rawValue, isCalm: isCalm) } }
             .modifier(BarGround(isInk: isInk))
+            .overlay { if isLiving, !isCalm { NeonTabFlight(tabs: places.tabs, tab: model.page.rawValue) } }
             .offset(y: jump.barLift)
             // Four tabs, the bin and the plus have to fit on the smallest iPhone.
             .layoutPriority(1)
@@ -115,23 +132,15 @@ struct BottomBar: View {
         }
     }
 
-    /// What the plus adds on this page.
-    private var adds: (sheet: AppModel.Sheet, label: LocalizedStringKey) {
-        switch model.page {
-        case .todo: (.newTodo(folder: nil), "Add a to-do")
-        case .quick: (.newQuick(name: nil), "Add a quick task")
-        case .routine, .journey: (.newTask, "Add a task")
-        }
-    }
-
     private var plus: some View {
-        let adds = adds, shape = CornerShape(corners.square(62))
+        let adds = model.adds
         return Button { model.sheet = adds.sheet } label: {
             Image(systemName: "plus")
                 .font(.system(size: isInk ? 26 : 24, weight: isInk ? .regular : .semibold))
                 .foregroundStyle(Palette.addInk)
+                .leaps()
                 .frame(width: 62, height: 62)
-                .background(Palette.add, in: shape)
+                .background { PlusGround() }
                 .shadow(color: Palette.line.opacity(isInk ? 0 : 0.28), radius: 12, y: 6)
                 // A tap on a corner would otherwise reach what scrolls behind it.
                 .contentShape(.rect)
@@ -161,10 +170,12 @@ struct BottomBar: View {
                     }
                 }
             }
-            .foregroundStyle(isInk ? (on ? Palette.tick : Palette.quietInk) : isLit ? stage.tabInk(crystal) : Palette.ink)
+            .foregroundStyle(isLiving ? ((isCalm ? on : lit == page) ? Palette.onTick : Palette.ink) : isInk ? (on ? Palette.tick : Palette.quietInk) : isLit ? stage.tabInk(crystal) : Palette.ink)
+            .leaps()
+            .hopsWhenChosen(on)
             .offset(y: jump.lift(of: page.rawValue))
             .frame(maxWidth: 70, minHeight: 52, maxHeight: 52)
-            .background { if isCalm, !isInk { Capsule().fill(stage.tabFill(crystal)).opacity(on ? 1 : 0) } }
+            .background { if isCalm, !isInk, !isLiving { CornerShape(corners.tabMark).fill(stage.tabFill(crystal)).opacity(on ? 1 : 0) } }
             .contentShape(.rect)
         }
         .buttonStyle(.press(0.94))
@@ -192,35 +203,44 @@ struct BottomBar: View {
                     Text(gain.text)
                         .font(gain.isLevel ? .headline : .subheadline.weight(.bold))
                         .monospacedDigit()
-                        .foregroundStyle(isInk ? Palette.onInk : stage.tabInk(crystal))
+                        .foregroundStyle(isInk || isLiving ? Palette.onTick : stage.tabInk(crystal))
                         .fixedSize()
                         .padding(.horizontal, 14)
                         .padding(.vertical, 7)
-                        .background(isInk ? Palette.tick : stage.tabFill(crystal), in: .capsule)
+                        .background(isInk || isLiving ? Palette.tick : stage.tabFill(crystal), in: .capsule)
                         .shadow(color: .black.opacity(isInk ? 0 : 0.14), radius: 10, y: 4)
                         .id(gain.id)
                         .transition(reduceMotion ? .opacity : .asymmetric(insertion: .scale(scale: 0.5, anchor: .bottom).combined(with: .opacity).combined(with: .offset(y: 16)),
                                                                          removal: .opacity.combined(with: .offset(y: -18))))
                 }
             }
-            .offset(x: places.tabs[AppModel.Page.journey.rawValue], y: -26)
+            .offset(x: hasGlass ? places.tabs[AppModel.Page.journey.rawValue] : 50, y: -26)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .task(id: gain) {
                 guard let gain else { return }
                 try? await Task.sleep(for: .seconds(gain.isLevel ? 2.6 : 1.5))
-                if !Task.isCancelled { withAnimation(.smooth(duration: 0.4)) { self.gain = nil } }
+                if !Task.isCancelled { withAnimation(.move(0.4)) { self.gain = nil } }
             }
     }
 
-    private func show(_ new: Gain) { withAnimation(.spring(duration: 0.45, bounce: 0.4)) { gain = new } }
+    private func show(_ new: Gain) { withAnimation(.move(0.45, bounce: 0.4)) { gain = new } }
+}
+
+/// Behind the plus. In the expressive style it changes its corners under the finger.
+private struct PlusGround: View {
+    @Environment(\.corners) private var corners
+    @Environment(\.isPressed) private var isPressed
+
+    var body: some View { CornerShape(Appearance.shared.motion.button(corners.square(62), side: 62, isPressed: isPressed)).fill(Palette.add) }
 }
 
 /// Glass behind the tabs. In Ink they stand on the page itself.
 private struct BarGround: ViewModifier {
+    @Environment(\.corners) private var corners
     let isInk: Bool
 
-    func body(content: Content) -> some View { if isInk { content } else { content.onGlass(in: .capsule) } }
+    func body(content: Content) -> some View { if isInk { content } else { content.onGlass(in: CornerShape(corners.tabBar)) } }
 }
 
 /// The dot under the chosen tab in Ink. It hops from one to the next, and gives a little where it lands.
@@ -309,6 +329,7 @@ extension Stage {
 /// Behind the chosen tab. It closes into the comet, and opens where the comet lands.
 private struct TabHighlight: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.corners) private var corners
     let jump: CometJump
 
     /// There once for each ground. When the ground below the bar changes, one fades into the other.
@@ -323,9 +344,10 @@ private struct TabHighlight: View {
     private var pill: some View {
         let shown = jump.highlight, stage = jump.stage
         return GeometryReader { geo in
-            Capsule()
+            let shape = CornerShape(corners.tabMark)
+            shape
                 .fill(fill)
-                .overlay { shine.clipShape(.capsule) }
+                .overlay { shine.clipShape(shape) }
                 .shadow(color: Color(stage == .dawnCrystal ? jump.crystal.glow : stage.glow).opacity(shown.glow > 0 ? shown.light : 0), radius: shown.glow / 2)
                 .frame(width: max(1, shown.width), height: max(1, shown.height))
                 .opacity(shown.opacity)
@@ -372,6 +394,7 @@ private struct BarCanvas: View {
 
 /// The light of dawn, rolling over the bar and the plus.
 private struct DawnWave: View {
+    @Environment(\.corners) private var corners
     let bands: [CometJump.Band]
     let tabs: CGFloat
     let lifts: (bar: Double, plus: Double)
@@ -380,8 +403,8 @@ private struct DawnWave: View {
         Canvas { context, size in
             guard !bands.isEmpty else { return }
             let middle = size.height / 2, bar = middle + CGFloat(lifts.bar), plus = middle + CGFloat(lifts.plus)
-            var shape = Path(roundedRect: CGRect(x: 0, y: bar - 30, width: tabs, height: 60), cornerRadius: 30)
-            shape.addRoundedRect(in: CGRect(x: size.width - 62, y: plus - 31, width: 62, height: 62), cornerSize: CGSize(width: 22, height: 22), style: .continuous)
+            var shape = CornerShape(corners.tabBar).path(in: CGRect(x: 0, y: bar - 30, width: tabs, height: 60))
+            shape.addPath(CornerShape(corners.square(62)).path(in: CGRect(x: size.width - 62, y: plus - 31, width: 62, height: 62)))
             for band in bands {
                 let stops = band.colours.map { Gradient.Stop(color: Color($0.colour).opacity($0.opacity), location: $0.place) }
                 context.fill(shape, with: .linearGradient(Gradient(stops: stops), startPoint: CGPoint(x: band.from, y: 0), endPoint: CGPoint(x: band.to, y: 0)))

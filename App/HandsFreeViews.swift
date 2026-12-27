@@ -38,7 +38,7 @@ struct HandsFreeRow: View {
         let isDeaf = isOn && model.isDeaf
         VStack(alignment: .leading, spacing: 8) {
             Toggle(isOn: Binding(get: { isOn }, set: { on in
-                withAnimation(.smooth(duration: 0.3)) { isOn = on }
+                withAnimation(.move(0.3)) { isOn = on }
                 if on { Task { await model.askForMicrophone() } }
             })) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -58,7 +58,7 @@ struct HandsFreeRow: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
-        .animation(.smooth, value: isDeaf)
+        .animation(.move(), value: isDeaf)
     }
 }
 
@@ -83,7 +83,7 @@ struct EarChip: View {
                     .transition(.swap(reduceMotion))
             }
         }
-        .animation(.smooth(duration: 0.4), value: model.heard)
+        .animation(.move(0.4), value: model.heard)
     }
 
     @ViewBuilder private func content(_ sign: SoundSign, _ stage: HandsFree.Stage) -> some View {
@@ -91,9 +91,9 @@ struct EarChip: View {
             HStack(spacing: 6) {
                 TimelineView(.periodic(from: end, by: 1)) { context in
                     let left = max(0, Int(end.timeIntervalSince(context.date).rounded(.up)))
-                    Text("Done in \(left) s").monospacedDigit().contentTransition(.numericText(countsDown: true)).animation(.snappy(duration: 0.3), value: left)
+                    Text("Done in \(left) s").monospacedDigit().contentTransition(.numericText(countsDown: true)).animation(.move(0.3, bounce: 0.15), value: left)
                 }
-                Button { withAnimation(.smooth(duration: 0.4)) { model.notYet() } } label: {
+                Button { withAnimation(.move(0.4)) { model.notYet() } } label: {
                     Text("Not yet").fontWeight(.semibold).foregroundStyle(Palette.onInk).padding(.horizontal, 14).frame(height: 36).background(Palette.ink, in: .capsule).contentShape(.rect)
                 }
                 .buttonStyle(.press(0.94))

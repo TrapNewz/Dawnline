@@ -30,19 +30,19 @@ struct JourneyScreen: View {
                     .padding(.top, 8)
                     .frame(height: max(60, 340 * scale - top), alignment: .top)
                     VStack(spacing: 22) {
-                        heading
-                        today
-                        stages
-                        if journey.stage == .dawnCrystal { crystals }
+                        heading.arrives(0)
+                        today.arrives(1)
+                        stages.arrives(2)
+                        if journey.stage == .dawnCrystal { crystals.arrives(3) }
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 14)
                     .padding(.bottom, 24)
                     .frame(maxWidth: .infinity)
                     .background {
-                        Hill().fill(ground)
+                        if !Appearance.shared.isLiving { Hill().fill(ground)
                             // The ground goes on below, so no sky shows under it.
-                            .overlay(alignment: .bottom) { ground.frame(height: 1000).offset(y: 999) }
+                            .overlay(alignment: .bottom) { ground.frame(height: 1000).offset(y: 999) } }
                     }
                 }
                 .frame(minHeight: geo.size.height, alignment: .top)
@@ -53,24 +53,27 @@ struct JourneyScreen: View {
             .background(alignment: .top) {
                 ZStack(alignment: .top) {
                     // Starts anew for every stage, so each one comes flying in. The new sky lies under the old one, which fades away.
-                    Group {
-                        if Appearance.shared.isInk { InkComet(stage: shown, isCalm: reduceMotion || TestSupport.isCalm) } else {
-                            CometSky(stage: shown, journey: journey, isCalm: reduceMotion || TestSupport.isCalm, day: isDay ? DawnColors.cometDay(model.sky.phase, isSoft: isSoft) : nil)
+                    // This one stays, and only changes its stage: the old comet races off by itself.
+                    if Appearance.shared.isLiving { NeonSky(stage: shown, isCalm: reduceMotion || TestSupport.isCalm).frame(height: CometScene.height * scale + 90) } else {
+                        Group {
+                            if Appearance.shared.isInk { InkComet(stage: shown, isCalm: reduceMotion || TestSupport.isCalm) } else {
+                                CometSky(stage: shown, journey: journey, isCalm: reduceMotion || TestSupport.isCalm, day: isDay ? DawnColors.cometDay(model.sky.phase, isSoft: isSoft) : nil)
+                            }
                         }
+                            .frame(height: CometScene.height * scale)
+                            .id(looks)
+                            .zIndex(Double(-looks))
+                            .transition(.asymmetric(insertion: .identity, removal: .opacity))
                     }
-                        .frame(height: CometScene.height * scale)
-                        .id(looks)
-                        .zIndex(Double(-looks))
-                        .transition(.asymmetric(insertion: .identity, removal: .opacity))
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
-                .background(ground)
+                .background(Appearance.shared.isLiving ? .clear : ground)
                 .ignoresSafeArea()
             }
         }
         // As light as the other tabs, by the sun.
         .environment(\.colorScheme, hasSky ? model.outside : scheme)
-        .environment(\.cardGround, isNight ? .night : .page)
+        .environment(\.cardGround, Appearance.shared.isLiving ? .wallpaper : isNight ? .night : .page)
         .overlay { if isSoft { DawnColors.veil.ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true).transition(.opacity) } }
     }
 
@@ -84,6 +87,7 @@ struct JourneyScreen: View {
                         .font(.largeTitle.weight(.bold))
                         .foregroundStyle(Palette.ink)
                         .multilineTextAlignment(.center)
+                        .readsOnWallpaper()
                         .accessibilityAddTraits(.isHeader)
                         .id(shown)
                         .transition(.swap(reduceMotion))
@@ -92,6 +96,7 @@ struct JourneyScreen: View {
                     .font(.body)
                     .foregroundStyle(Palette.soft)
                     .contentTransition(.numericText())
+                    .readsOnWallpaper()
                     .accessibilityIdentifier("level")
             }
             if journey.level < Journey.topLevel || looksAt != nil {
@@ -107,6 +112,7 @@ struct JourneyScreen: View {
                     .foregroundStyle(Palette.soft)
                     .padding(.horizontal, 6)
                 }
+                .onWindow()
                 .accessibilityElement(children: .combine)
             } else {
                 // No more levels, but the crystal goes on growing.
@@ -122,10 +128,11 @@ struct JourneyScreen: View {
                     .foregroundStyle(Palette.soft)
                     .padding(.horizontal, 6)
                 }
+                .onWindow()
                 .accessibilityElement(children: .combine)
             }
         }
-        .animation(.smooth(duration: 0.4), value: journey.xp)
+        .animation(.move(0.4), value: journey.xp)
     }
 
     private var wayToGo: String {
@@ -168,8 +175,8 @@ struct JourneyScreen: View {
                 ForEach(Stage.allCases, id: \.self) { stage in
                     let isReached = stage <= journey.stage
                     Button { look(at: stage) } label: {
-                        Group { if Appearance.shared.isInk { InkStage(stage: stage) } else { StagePicture(stage: stage) } }
-                            .opacity(isReached ? 1 : 0.45)
+                        Group { if Appearance.shared.isInk { InkStage(stage: stage) } else if Appearance.shared.isLiving { NeonSign(stage: stage, isReached: isReached || stage == shown) } else { StagePicture(stage: stage) } }
+                            .opacity(isReached || Appearance.shared.isLiving ? 1 : 0.45)
                             .padding(4)
                             .overlay { Circle().strokeBorder(Palette.line, lineWidth: 2.6).opacity(stage == shown ? 1 : 0) }
                             .frame(maxWidth: .infinity, minHeight: 48)
@@ -184,6 +191,7 @@ struct JourneyScreen: View {
             .padding(.horizontal, -4)
             Text(journey.xp == 0 ? "Finish a task to get your first XP" : "Tap a stage to see it move").font(.subheadline).foregroundStyle(Palette.soft)
         }
+        .onWindow()
         .sensoryFeedback(.selection, trigger: looksAt)
     }
 
@@ -196,7 +204,7 @@ struct JourneyScreen: View {
                 HStack(spacing: 10) {
                     ForEach(max(0, journey.suns + 1 - Crystal.count)...journey.suns, id: \.self) { number in
                         let isChosen = number == journey.flying.number
-                        Button { withAnimation(.smooth) { model.change { $0.journey.chosenCrystal = number == journey.suns ? nil : number } } } label: {
+                        Button { withAnimation(.move()) { model.change { $0.journey.chosenCrystal = number == journey.suns ? nil : number } } } label: {
                             MarkCanvas(marks: Crystal(number).small, width: 44, sky: .dawnCrystal)
                                 .frame(width: 38, height: 38)
                                 .clipShape(.circle)
@@ -210,7 +218,7 @@ struct JourneyScreen: View {
                     }
                 }
             }
-            Toggle("Crystal on the Routine page", isOn: Binding(get: { !journey.hidesCrystal }, set: { shows in withAnimation(.smooth) { model.change { $0.journey.hidesCrystal = !shows } } }))
+            Toggle("Crystal on the Routine page", isOn: Binding(get: { !journey.hidesCrystal }, set: { shows in withAnimation(.move()) { model.change { $0.journey.hidesCrystal = !shows } } }))
                 .foregroundStyle(Palette.ink)
                 .tint(Palette.tick)
                 .linesSwitches()
@@ -224,11 +232,16 @@ struct JourneyScreen: View {
 
     private func look(at stage: Stage) {
         guard stage != shown else { return }
-        withAnimation(.smooth(duration: 0.45)) {
+        withAnimation(.move(0.45)) {
             looksAt = stage == journey.stage ? nil : stage
             looks += 1
         }
     }
+}
+
+private extension View {
+    /// On a wallpaper it lies on a window. On the ground of the other themes it needs none.
+    @ViewBuilder func onWindow() -> some View { if Appearance.shared.isLiving { padding(14).onCard() } else { self } }
 }
 
 extension Stage {
@@ -249,13 +262,17 @@ private struct LevelBar: View {
     let part: Double
 
     var body: some View {
+        if Appearance.shared.motion.isExpressive { WaveBar(part: part).animation(.move(0.6), value: part).accessibilityHidden(true) } else { plain }
+    }
+
+    private var plain: some View {
         GeometryReader { geo in
             Capsule().fill(Palette.quiet)
                 .overlay(alignment: .leading) { Capsule().fill(Palette.line).frame(width: max(8, geo.size.width * part)) }
                 .clipShape(.capsule)
         }
         .frame(height: 8)
-        .animation(.smooth(duration: 0.6), value: part)
+        .animation(.move(0.6), value: part)
         .accessibilityHidden(true)
     }
 }
