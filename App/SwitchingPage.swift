@@ -60,10 +60,10 @@ struct SwitchingPage: View {
                 Text(why(reason)).font(.subheadline).foregroundStyle(Palette.soft).contentTransition(.opacity)
             }
             Spacer(minLength: 8)
-            if let time = time(reason) {
+            if let time = model.data.comesUp(routine, on: .now, calendar: model.calendar) {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text("Comes up").font(.caption).foregroundStyle(Palette.soft)
-                    Text(model.timeText(AppData.switchMinutes(before: time))).font(.body.weight(.medium)).monospacedDigit().foregroundStyle(Palette.ink).contentTransition(.numericText())
+                    Text(model.timeText(time)).font(.body.weight(.medium)).monospacedDigit().foregroundStyle(Palette.ink).contentTransition(.numericText())
                 }
                 .fixedSize()
             }
@@ -72,16 +72,9 @@ struct SwitchingPage: View {
         .accessibilityIdentifier("comes up \(routine.name)")
     }
 
-    private func time(_ reason: AppData.SwitchReason) -> Int? {
-        switch reason {
-        case .habit(let time), .planned(let time): time
-        case .learning, .free, .noTasks: nil
-        }
-    }
-
     private func why(_ reason: AppData.SwitchReason) -> String {
         switch reason {
-        case .habit(let time): "You usually start at \(model.timeText(time))"
+        case .habit(let time): "Usually at \(model.timeText(time))"
         case .planned(let time): "Starts at \(model.timeText(time))"
         case .learning(1): "Still learning, one more start"
         case .learning(let missing): "Still learning, \(missing) more starts"

@@ -8,6 +8,8 @@ import SwiftUI
     /// `change` switches the look. That happens at once, below a picture of the old one, and the drop then washes the picture away.
     static func spread(from spot: CGPoint, line shine: UIColor?, change: () -> Void) {
         guard let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first, let old = window.snapshotView(afterScreenUpdates: false) else { return change() }
+        // It is only a picture. Whoever goes on right away taps on what is below it.
+        old.isUserInteractionEnabled = false
         window.addSubview(old)
         change()
         let bounds = window.bounds, drop = InkDrop(spot: Spot(Double(spot.x), Double(spot.y)), width: Double(bounds.width), height: Double(bounds.height))

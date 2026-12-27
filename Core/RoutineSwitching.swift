@@ -100,22 +100,28 @@ extension AppData {
         return switching == .smart && missing > 0 ? .learning(missing) : .free
     }
 
-    /// When a routine with this time comes up.
-    public static func switchMinutes(before time: Int) -> Int { max(0, time - Int(ahead) / 60) }
+    /// When a routine comes up on that day, in minutes after midnight. Nil when it has no time to go by.
+    public func comesUp(_ routine: DayRoutine, on day: Date, calendar: Calendar) -> Int? {
+        guard !tasks(in: routine.id, on: day, calendar: calendar).isEmpty else { return nil }
+        return switchTime(of: routine, on: day, calendar: calendar).map { max(0, $0 - Int(Self.ahead) / 60) }
+    }
 
     /// The time that decides when a routine is shown.
     func switchTime(of routine: DayRoutine, on day: Date, calendar: Calendar) -> Int? {
-        guard switching == .smart else { return routine.minutes }
-        return usualStart(of: routine, isWeekend: calendar.isDateInWeekend(day)) ?? routine.minutes
+        guard switching == .smart, let usual = usualStart(of: routine, isWeekend: calendar.isDateInWeekend(day)) else { return routine.minutes }
+        // Someone who goes to bed late starts the evening after midnight. That is the end of a day, and must not come up at breakfast.
+        let isLate = usual < (routine.minutes ?? 0 >= 12 * 60 ? 6 : 3) * 60
+        return isLate ? 24 * 60 - 1 : usual
     }
 
     // MARK: Picking
 
     /// What the Routine page shows: the one that was picked, for as long as that counts, or else the one that fits the time.
     public func shownRoutine(at now: Date, calendar: Calendar) -> DayRoutine {
-        let fitting = routineForNow(at: now, calendar: calendar)
-        guard let pick = routinePick, let picked = routines(on: now, calendar: calendar).first(where: { $0.id == pick.routine }) else { return fitting }
-        if switching == .off { return picked }
+        let fitting = routineForNow(at: now, calendar: calendar), all = routines(on: now, calendar: calendar), picked = routinePick.flatMap { pick in all.first { $0.id == pick.routine } }
+        // The one that was picked may be gone, or belong to another profile. Nothing goes by the time then, either.
+        if switching == .off { return picked ?? all.first { !tasks(in: $0.id, on: now, calendar: calendar).isEmpty } ?? all[0] }
+        guard let pick = routinePick, let picked else { return fitting }
         let counts = pick.day == Self.dayKey(now, calendar: calendar) && pick.instead == fitting.id && routineResult(of: picked.id, on: now, calendar: calendar) == nil
         return counts ? picked : fitting
     }

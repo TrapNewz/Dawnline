@@ -417,7 +417,11 @@ final class AppModel {
             return
         }
         guard data.startsOnOpening(at: .now, calendar: calendar) else { return }
-        withAnimation(.move()) { startRoutineForNow() }
+        // The one whose time it is, whatever was picked to look at.
+        withAnimation(.move()) {
+            shownRoutine = (data.routineForNow(at: .now, calendar: calendar).id, .now)
+            startRoutine()
+        }
     }
 
     /// The app is no longer on the screen.
