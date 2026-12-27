@@ -162,6 +162,7 @@ struct IslandButtons: View {
         case .pause: "Pause"
         case .resume: "Go on"
         case .next: "Start now"
+        case .start: "Start"
         case .more: "5 more minutes"
         case .use: "Use this time"
         case .keep: "Keep \(face.usual)"
@@ -172,7 +173,7 @@ struct IslandButtons: View {
         switch button {
         case .done, .use: "checkmark"
         case .pause: "pause.fill"
-        case .resume, .next: "play.fill"
+        case .resume, .next, .start: "play.fill"
         case .more: "plus"
         case .keep: "arrow.uturn.backward"
         }

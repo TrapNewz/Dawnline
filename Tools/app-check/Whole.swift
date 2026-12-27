@@ -59,7 +59,10 @@ final class Activity<A: ActivityAttributes>: Identifiable { let id = ""; var act
 final class ActivityAuthorizationInfo { init() {}; var areActivitiesEnabled: Bool { true } }
 @MainActor protocol WidgetConfiguration {}
 @MainActor protocol Widget { associatedtype Body: WidgetConfiguration; init(); @MainActor var body: Body { get } }
-@MainActor protocol WidgetBundle { associatedtype Body; init(); @MainActor var body: Body { get } }
+@MainActor protocol WidgetBundle { associatedtype Body; init(); @WidgetBundleBuilder @MainActor var body: Body { get } }
+@resultBuilder @MainActor enum WidgetBundleBuilder { static func buildBlock<each W: Widget>(_ all: repeat each W) -> some Widget { NoWidget() } }
+struct NoWidget: Widget { init() {}; var body: NoWidgetConfiguration { NoWidgetConfiguration() } }
+struct NoWidgetConfiguration: WidgetConfiguration { nonisolated init() {} }
 struct ActivityViewContext<A: ActivityAttributes> { let state: A.ContentState; let attributes: A; let isStale: Bool }
 struct ActivityConfiguration<A: ActivityAttributes>: WidgetConfiguration { init<V: View>(for: A.Type, @ViewBuilder content: @escaping (ActivityViewContext<A>) -> V, dynamicIsland: @escaping (ActivityViewContext<A>) -> DynamicIsland) {} }
 struct DynamicIslandExpandedRegionPosition { static let leading = Self(), trailing = Self(), center = Self(), bottom = Self() }
@@ -99,3 +102,21 @@ final class SNClassifySoundRequest: SNRequest { init(classifierIdentifier: SNCla
 struct SNClassification { var identifier: String; var confidence: Double }
 final class SNClassificationResult: SNResult { var classifications: [SNClassification] { [] } }
 final class SNAudioStreamAnalyzer { init(format: AVAudioFormat) {}; func add(_ request: any SNRequest, withObserver: any SNResultsObserving) throws {}; func analyze(_ buffer: AVAudioPCMBuffer, atAudioFramePosition: Int64) {}; func removeAllRequests() {} }
+
+// The widgets on the Home Screen.
+protocol TimelineEntry { var date: Date { get } }
+struct TimelineReloadPolicy { static let atEnd = Self(), never = Self(); static func after(_ d: Date) -> Self { Self() } }
+struct Timeline<E: TimelineEntry> { init(entries: [E], policy: TimelineReloadPolicy) {} }
+struct TimelineProviderContext { let isPreview = false; let family = WidgetFamily.systemSmall }
+protocol TimelineProvider { associatedtype Entry: TimelineEntry; typealias Context = TimelineProviderContext; func placeholder(in: Context) -> Entry; func getSnapshot(in: Context, completion: @escaping @Sendable (Entry) -> Void); func getTimeline(in: Context, completion: @escaping @Sendable (Timeline<Entry>) -> Void) }
+enum WidgetFamily { case systemSmall, systemMedium, systemLarge, accessoryCircular, accessoryRectangular }
+struct WidgetRenderingMode: Equatable { let n: Int; static let fullColor = Self(n: 0), accented = Self(n: 1), vibrant = Self(n: 2) }
+struct StaticConfiguration<C: View>: WidgetConfiguration { init<P: TimelineProvider>(kind: String, provider: P, @ViewBuilder content: @escaping (P.Entry) -> C) {} }
+extension WidgetConfiguration { func configurationDisplayName(_ s: LocalizedStringKey) -> some WidgetConfiguration { self }; func description(_ s: LocalizedStringKey) -> some WidgetConfiguration { self }; func supportedFamilies(_ f: [WidgetFamily]) -> some WidgetConfiguration { self }; func contentMarginsDisabled() -> some WidgetConfiguration { self } }
+extension EnvironmentValues { var widgetFamily: WidgetFamily { .systemSmall }; var widgetRenderingMode: WidgetRenderingMode { .fullColor } }
+struct ContainerBackgroundPlacement { static let widget = Self() }
+extension View { func containerBackground<V: View>(for: ContainerBackgroundPlacement, @ViewBuilder content: () -> V) -> some View { EmptyView() }; func widgetAccentable(_ on: Bool = true) -> some View { EmptyView() } }
+struct AccessoryWidgetBackground: View { var body: some View { EmptyView() } }
+struct WidgetInfo { let kind = "" }
+final class WidgetCenter: Sendable { static let shared = WidgetCenter(); func reloadTimelines(ofKind: String) {}; func reloadAllTimelines() {}; func getCurrentConfigurations(_ done: @escaping @Sendable (Result<[WidgetInfo], any Error>) -> Void) {} }
+enum RingStore { static func write(_ r: Rings) {}; static func read() -> Rings? { nil }; static func confirm() {}; static var isConfirmed: Bool { true } }

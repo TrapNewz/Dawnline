@@ -12,7 +12,7 @@ struct DawnlineApp: App {
         UNUserNotificationCenter.current().delegate = notifications
         Notifications.addButtons()
         IslandPress.handle = { await AppModel.shared.press($0, on: $1) }
-        if TestSupport.hasIsland { AppModel.shared.island = IslandKeeper() }
+        if TestSupport.hasIsland { (AppModel.shared.island, AppModel.shared.rings) = (IslandKeeper(), RingKeeper()) }
         // Ready before the first editor opens.
         Task.detached(priority: .utility) { IconCatalog.prepare() }
     }
