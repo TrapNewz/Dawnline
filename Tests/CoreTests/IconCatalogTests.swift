@@ -135,4 +135,15 @@ import Testing
         #expect(data.water["2026-12-23"] == 500)
         #expect(!data.suggestsPresets)
     }
+
+    /// The way it was done with Foundation before. Every word of the list has to come out the same.
+    @Test func wordsAreCutAsBefore() {
+        func before(_ text: String) -> [String] {
+            text.lowercased().replacingOccurrences(of: "’", with: "'").replacingOccurrences(of: "'s", with: "").split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        }
+        let odd = ["", " ", "'", "’s", "dog's bed", "dog’s bed", "it's", "James' car", "rock 'n' roll", "'s", "a's's b", "Café crème", "ÉTÉ 2026", "x-ray, 24/7", "don't", "Übung macht’s", "日本語 の 本", "👩‍👩‍👧 family's day", "tail'"]
+        for text in odd + iconLibrary.flatMap({ $0.lines.split(separator: "\n").map(String.init) }) { #expect(IconCatalog.tokens(text) == before(text), "\(text)") }
+        #expect(IconCatalog.all.allSatisfy { !$0.symbol.isEmpty && $0.symbol == $0.symbol.trimmingCharacters(in: .whitespaces) && $0.label == $0.label.trimmingCharacters(in: .whitespaces) })
+        #expect(IconCatalog.label("not.in.the.list") == "not in the list")
+    }
 }

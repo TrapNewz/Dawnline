@@ -1139,24 +1139,27 @@ final class DawnlineUITests: XCTestCase {
         return app.buttons[tab].firstMatch.isSelected
     }
 
-    /// No tap may get lost, and the app may never stand still. A Mac that stands still itself is told apart by a clock of its own.
+    /// No tap may get lost, and the app may never stand still. A Mac that stands still itself is told apart by a clock of its own,
+    /// and a test tool that only takes its time by the meter inside of the app: it notes every second the app did not answer.
     func testManyTapsOnADock() {
         for style in Self.docks {
-            launch("-todo", "-sorted", "-timers", "-dock", style)
+            launch("-todo", "-sorted", "-timers", "-stalls", "-dock", style)
             XCTAssertTrue(app.buttons["To-do"].waitForExistence(timeout: 10))
             let clock = MacClock()
             for round in 0..<8 {
                 for tab in ["Journey", "Routine", "To-do"] {
-                    let start = Date.now
+                    let before = app.staticTexts["stalls"].firstMatch.label, start = Date.now
                     _ = clock.worst()
                     app.buttons[tab].firstMatch.tap()
                     XCTAssertTrue(opens(tab), "\(tab) in \(style), round \(round)")
                     let took = Date.now.timeIntervalSince(start), late = clock.worst()
                     if took > 3 { print("SLOW TAP \(style) \(tab) round \(round): \(took) s, the Mac was late by \(late) s") }
-                    XCTAssertFalse(took > 6 && late < 1, "the app stood still for \(took) s, and the Mac did not")
+                    let stalls = took > 6 ? app.staticTexts["stalls"].firstMatch.label : before
+                    XCTAssertFalse(took > 6 && late < 1 && stalls != before, "the app stood still for \(took) s, and the Mac did not: \(stalls)")
                 }
             }
             clock.stop()
+            print("STALLS \(style): \(app.staticTexts["stalls"].firstMatch.label)")
         }
     }
 
@@ -3413,18 +3416,96 @@ final class DawnlineUITests: XCTestCase {
         XCTAssertTrue(app.buttons["finishTrack"].waitForExistence(timeout: 15))
         leave(until: "in your routine", "X7 taking the time")
         launch("-island", "-dark", "-corners", "round")
-        openSettings("Dynamic Island")
+        openSettings("Island & widgets")
         XCTAssertEqual(toggle("liveTimers").value as? String, "1")
         XCTAssertEqual(toggle("liveLeft").value as? String, "0", "off until someone wants it")
         turnOn("liveLeft")
         shot("X8 its settings")
-        app.navigationBars["Dynamic Island"].buttons["Done"].tap()
+        app.navigationBars["Island & widgets"].buttons["Done"].tap()
         leave(until: "left today", "X9 left today")
         XCUIDevice.shared.press(.home)
         Thread.sleep(forTimeInterval: 3)
         screen("X10 left today, beside the camera")
         openIsland()
         screen("X11 left today, opened")
+    }
+
+    // MARK: Widgets
+
+    /// The same rings as on the Home Screen, in every theme.
+    func testTheWidgetsInSettings() {
+        for (name, look) in [("living", ["-living", "-timers"]), ("by day", ["-light"]), ("at night", ["-dark", "-hour", "22"]), ("lines", ["-ink"])] {
+            launch(look)
+            openSettings("Island & widgets")
+            app.swipeUp()
+            XCTAssertTrue(app.descendants(matching: .any)["widgetPictures"].firstMatch.waitForExistence(timeout: 5))
+            shot("Z1 widgets, \(name)")
+        }
+    }
+
+    /// Puts all three on the Home Screen, the way a person does, and starts the routine from there.
+    func testTheWidgetsOnTheHomeScreen() {
+        launch("-island", "-living")
+        XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 15))
+        Thread.sleep(forTimeInterval: 2)
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 2)
+        // The second page of the simulator has room.
+        for (index, name) in ["Your day", "Routine", "To-do"].enumerated() {
+            addWidget(name)
+            if index == 0 { screen("Z3 the first one") }
+        }
+        Thread.sleep(forTimeInterval: 15)
+        screen("Z4 on the home screen")
+        let start = board.buttons["Start"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 60), "the widget knows the routine")
+        start.tap()
+        let done = board.buttons["Done"].firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 150), "it started without opening the app")
+        Thread.sleep(forTimeInterval: 5)
+        screen("Z5 running")
+        Thread.sleep(forTimeInterval: 20)
+        screen("Z6 twenty seconds later")
+        done.tap()
+        XCTAssertTrue(board.buttons["Start now"].firstMatch.waitForExistence(timeout: 150), "on to the cooldown")
+        Thread.sleep(forTimeInterval: 5)
+        screen("Z7 cooldown")
+        app.activate()
+        shows("Cooldown")
+        // The small one leads to its page.
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 2)
+        board.staticTexts["to-dos left"].firstMatch.tap()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+        shows("Today")
+        shot("Z8 opened from the widget")
+    }
+
+    private func addWidget(_ name: String) {
+        let edit = board.buttons["Edit"].firstMatch
+        if !edit.exists { board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 2.5) }
+        XCTAssertTrue(edit.waitForExistence(timeout: 20), "the Home Screen can't be edited")
+        edit.tap()
+        let add = board.buttons["Add Widget"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 20))
+        add.tap()
+        let search = board.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 30))
+        search.tap()
+        search.typeText("Dawnline")
+        Thread.sleep(forTimeInterval: 2)
+        screen("Z2 looking for \(name)")
+        board.cells.matching(NSPredicate(format: "label CONTAINS 'Dawnline'")).firstMatch.tap()
+        Thread.sleep(forTimeInterval: 3)
+        // One page for each kind.
+        let title = board.staticTexts[name].firstMatch
+        for _ in 0..<5 where !title.isHittable { board.swipeLeft(); Thread.sleep(forTimeInterval: 1.5) }
+        screen("Z2 page of \(name)")
+        board.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch.tap()
+        Thread.sleep(forTimeInterval: 3)
+        let done = board.buttons["Done"].firstMatch
+        if done.waitForExistence(timeout: 5) { done.tap() }
+        Thread.sleep(forTimeInterval: 2)
     }
 
     /// Nobody touches the iPhone and the app sleeps, while one task follows the other.

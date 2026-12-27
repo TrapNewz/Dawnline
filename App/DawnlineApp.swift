@@ -12,14 +12,18 @@ struct DawnlineApp: App {
         UNUserNotificationCenter.current().delegate = notifications
         Notifications.addButtons()
         IslandPress.handle = { await AppModel.shared.press($0, on: $1) }
-        if TestSupport.hasIsland { AppModel.shared.island = IslandKeeper() }
-        // Ready before the first editor opens.
-        Task.detached(priority: .utility) { IconCatalog.prepare() }
+        if TestSupport.hasIsland { (AppModel.shared.island, AppModel.shared.rings) = (IslandKeeper(), RingKeeper()) }
+        // Ready before the first editor opens, but not while iOS still loads parts of the app.
+        Task.detached(priority: .utility) {
+            try? await Task.sleep(for: .seconds(1.5))
+            IconCatalog.prepare()
+        }
     }
 
     var body: some Scene {
         WindowGroup {
             RootView().environment(model).preferredColorScheme(model.nightScheme ?? TestSupport.colorScheme)
+                .overlay(alignment: .top) { if TestSupport.metersStalls { StallLabel() } }
                 .task {
                     guard let pack = TestSupport.packFile() else { return }
                     if TestSupport.opensPackLater {
@@ -279,6 +283,7 @@ enum TestSupport {
     static let isCalm = isOn && !has("-motion")
     /// The blur of a dock at full strength, without the animation that holds it in between. "-dockBlur" is for pictures of how strong it is.
     static let hasStillBlur = isOn && !has("-dockBlur")
+    static let metersStalls = isOn && has("-stalls")
     /// Only the tests that look at the Dynamic Island put something there.
     static let hasIsland = !isOn || has("-island")
     /// Notifications stay off, except in the test that waits for one.
