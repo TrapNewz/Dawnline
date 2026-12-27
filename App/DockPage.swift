@@ -37,6 +37,8 @@ struct DockPage: View {
         .sensoryFeedback(.selection, trigger: style)
         .sensoryFeedback(.selection, trigger: model.data.dockMotion)
         .onAppear { ground = model.data.dockGround }
+        // VoiceOver moves a slider without a finger that lets go.
+        .onDisappear { if ground != model.data.dockGround { model.change { $0.dockGround = DockGround(blur: ground.blur, cover: ground.cover) } } }
     }
 
     /// With a `lock` it steps back, and says why it can't be changed now.
@@ -190,6 +192,8 @@ private struct DockShow: View {
     let style: DockStyle
     let motion: DockMotion
     var part: CGFloat = 1
+    /// Only the large picture has something behind it.
+    var blurs = false
     @State private var names = NameRuler.usual
     @State private var tab = 0
     @State private var finger: Double?
@@ -202,7 +206,7 @@ private struct DockShow: View {
         let layout = DockFace.rest(style, tab: tab, room: 360, names: names, extras: 1)
         Group {
             if style.isGlass { GlassFace(tab: tab) } else {
-                DockFace(style: style, motion: motion, tab: tab, room: 360, titles: NameRuler.titles, names: names, busy: [2], press: press, finger: finger, isCalm: isCalm, showsPlus: true)
+                DockFace(style: style, motion: motion, tab: tab, room: 360, titles: NameRuler.titles, names: names, busy: [2], press: press, finger: finger, isCalm: isCalm, showsPlus: true, blurs: blurs)
                     .background { NameRuler(titles: NameRuler.titles, widths: $names) }
             }
         }
@@ -276,7 +280,7 @@ private struct DockStage: View {
             }
         }
         .frame(height: 178)
-        .overlay(alignment: .bottom) { DockShow(style: style, motion: motion, part: 0.94).padding(.bottom, 16) }
+        .overlay(alignment: .bottom) { DockShow(style: style, motion: motion, part: 0.94, blurs: true).padding(.bottom, 16) }
         .clipShape(CornerShape(corners.card()))
         .overlay { CornerShape(corners.card()).strokeBorder(Palette.hairline, lineWidth: 1) }
         .accessibilityHidden(true)

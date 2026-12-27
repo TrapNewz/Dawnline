@@ -5,7 +5,12 @@ import WidgetKit
 
 @main
 struct DawnlineWidgets: WidgetBundle {
-    var body: some Widget { IslandWidget() }
+    var body: some Widget {
+        IslandWidget()
+        RoutineRingWidget()
+        TodoRingWidget()
+        DayRingsWidget()
+    }
 }
 
 /// What runs in Dawnline, in the Dynamic Island and on the Lock Screen.

@@ -73,6 +73,8 @@ struct GlassChoice: View {
         .padding(14)
         .onCard(Palette.tile)
         .onAppear { level = model.data.glass }
+        // VoiceOver moves the slider without a finger that lets go.
+        .onDisappear { if tone.level != model.data.glass { model.change { $0.glass = tone.level } } }
         // Felt where it turns from one kind of glass to the other, and at both ends.
         .sensoryFeedback(.selection, trigger: [tone.isNeutral, tone.isClear, tone.isDark, abs(tone.level) == 1])
     }

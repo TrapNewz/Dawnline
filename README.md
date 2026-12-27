@@ -6,7 +6,8 @@ An iPhone app that walks you through your morning one task at a time, with a to-
 - **Routine:** each task has a set time. When you finish it, or the time is up, a cooldown runs and then the next task starts. Slide the tasks into the order you want. A tap opens one as a card, and you slide on to the next; each has its own cooldown. Pause any time; a reminder comes every 5 minutes until you go on.
 - **Track my time:** do a task while the clock runs, and your routine can use exactly the time it took. That also works while you create a new one. Or set any time you like, down to the second.
 - **Dynamic Island and Lock Screen:** the running task and its time stay in sight when you leave the app, with Done and Pause. On request also how many of today's tasks are left.
-- **Several routines a day:** the morning, the gym, the evening or anything else, each with its own tasks and start time. The one that fits the time is shown by itself, and a button over Start brings out the others as cards.
+- **Widgets:** rings on the Home Screen and the Lock Screen for the routine, today's to-dos and the water, in the colours of the theme. Tasks can be started and finished right there.
+- **Several routines a day:** the morning, the gym, the evening or anything else, each with its own tasks and start time. The one that fits the time is shown by itself, and a button over Start brings out the others as cards. By start time, by what the app learned about when you really start, or only by hand.
 - **Profiles:** other routines for work days, weekends or holidays. Switch by hand, by weekday, or for one date.
 - **Water:** a routine task that counts bottles towards a daily goal.
 - **Ready-made routines:** ten to choose from in Settings. They are only suggested on the start screen if you switch that on.

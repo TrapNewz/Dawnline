@@ -71,7 +71,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(inputs.only && '[1]' || '[1, 2, 3, 4, 5, 6]') }}
+        part: ${{ fromJSON(inputs.only && '[1]' || '[1, 2, 3, 4, 5, 6, 7]') }}
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -89,10 +89,10 @@ jobs:
           PART: ${{ matrix.part }}
         run: |
           if [ -z "$ONLY" ]; then
-            # Every sixth screen test, by name, so that a slow Mac still gets through its part within the hour. The first Mac runs the app tests too.
+            # Every seventh screen test, by name, so that a slow Mac still gets through its part within the hour. The first Mac runs the app tests too.
             ALL=$(sed -nE 's/^    func (test[A-Za-z0-9]+)\(\).*/\1/p' Tests/UITests/DawnlineUITests.swift | LC_ALL=C sort)
             [ "$(echo "$ALL" | wc -l)" -eq "$(cat Tests/UITests/*.swift | grep -c 'func test')" ] || { echo "Not every screen test was found"; exit 1; }
-            ONLY=$(echo "$ALL" | awk -v part="$PART" 'NR % 6 == part % 6')
+            ONLY=$(echo "$ALL" | awk -v part="$PART" 'NR % 7 == part % 7')
             [ "$PART" != 1 ] || ONLY="DawnlineTests $ONLY"
           fi
           for name in $ONLY; do

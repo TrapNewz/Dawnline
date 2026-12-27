@@ -33,6 +33,34 @@ import Testing
         #expect(DockMotion.comet.mark(from: 0, to: 2, after: 0.3).opacity == 0, "only the comet is on its way")
     }
 
+    @Test(arguments: DockMotion.allCases) func iconsComeToRest(motion: DockMotion) {
+        #expect(motion.hop(after: 0) == 0 && motion.hop(after: motion.length) == 0 && motion.swell(after: 0) == 1 && motion.swell(after: motion.length) == 1)
+        #expect(motion.closing(after: 0) == 1 && motion.closing(after: 0.36) == 0 && motion.opening(after: 0) == 0 && abs(motion.opening(after: motion.length) - 1) < 0.02)
+        var last = (hop: 0.0, swell: 1.0)
+        for step in 1...240 {
+            let now = (hop: motion.hop(after: Double(step) / 240), swell: motion.swell(after: Double(step) / 240))
+            #expect(abs(now.hop - last.hop) < 1.2 && abs(now.swell - last.swell) < 0.08 && now.hop >= 0 && now.swell > 0.6 && now.swell < 1.2, "no jump at \(step)")
+            last = now
+        }
+        #expect((motion == .bounce) == (motion.hop(after: 0.15) > 10) && (motion == .pop) == (motion.swell(after: 0.1) < 0.7))
+    }
+
+    @Test(arguments: DockMotion.allCases) func aDockNeverShrinksOnTheWay(motion: DockMotion) {
+        let names = [58.0, 43, 44, 61]
+        func layout(_ open: [Double]) -> DockLayout { DockLayout(style: .names, room: 362, names: names, open: open, extras: 1) }
+        func rest(_ tab: Int) -> DockLayout { layout((0..<4).map { $0 == tab ? 1 : 0 }) }
+        for old in 0..<4 {
+            for tab in 0..<4 where tab != old {
+                for step in 0...40 {
+                    let time = motion.length * Double(step) / 40
+                    let now = layout((0..<4).map { $0 == tab ? motion.opening(after: time) : $0 == old ? motion.closing(after: time) : 0 })
+                    #expect(now.width > min(rest(old).width, rest(tab).width) - 1, "from \(old) to \(tab) after \(time) s")
+                }
+            }
+        }
+        #expect(abs(rest(0).width - rest(0).plus - (rest(3).width - rest(3).plus)) < 0.01, "the plus is always as far from the right edge")
+    }
+
     @Test func symbolsChangeTheirColourUnderTheMark() {
         #expect(DockMark(at: 1).covers(1) == 1 && DockMark(at: 1).covers(0) == 0)
         #expect(abs(DockMark(at: 1.5).covers(1) - 0.5) < 0.001 && abs(DockMark(at: 1.5).covers(2) - 0.5) < 0.001)

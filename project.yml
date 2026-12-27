@@ -31,6 +31,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.dawnline.ios
+        # The app and its widgets share one folder. A copy that is signed by someone else gets what their certificate allows, see Shared/RingStore.swift.
+        CODE_SIGN_ENTITLEMENTS: Support/Shared.entitlements
         TARGETED_DEVICE_FAMILY: '1'
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_OBJC_BRIDGING_HEADER: App/OpenMicrophone.h
@@ -54,7 +56,7 @@ targets:
         # The tests stop at any code iOS runs on the wrong thread. For people using the app, going on is better than closing.
         release:
           OTHER_SWIFT_FLAGS: $(inherited) -disable-dynamic-actor-isolation
-  # Draws the Dynamic Island and the card on the Lock Screen.
+  # Draws the Dynamic Island, the card on the Lock Screen, and the widgets on the Home Screen.
   DawnlineWidgets:
     type: app-extension
     platform: iOS
@@ -64,6 +66,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.dawnline.ios.widgets
+        # The app and its widgets share one folder. A copy that is signed by someone else gets what their certificate allows, see Shared/RingStore.swift.
+        CODE_SIGN_ENTITLEMENTS: Support/Shared.entitlements
         TARGETED_DEVICE_FAMILY: '1'
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: Support/Widgets-Info.plist

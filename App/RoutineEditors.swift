@@ -181,6 +181,8 @@ private struct EditorPage: ViewModifier {
     let canSave: Bool
     let closes: Bool
     let save: (() -> Void)?
+    /// The second half of a double tap comes while the page closes, and must not make the same thing twice.
+    @State private var isSaved = false
 
     func body(content: Content) -> some View {
         content
@@ -197,7 +199,11 @@ private struct EditorPage: ViewModifier {
                 if closes { ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark") { dismiss() }.tint(Palette.ink) } }
                 if let save {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(action: save) { Label("Save", systemImage: "checkmark").foregroundStyle(canSave ? Palette.onInk : Palette.quietInk) }
+                        Button {
+                            guard !isSaved else { return }
+                            isSaved = true
+                            save()
+                        } label: { Label("Save", systemImage: "checkmark").foregroundStyle(canSave ? Palette.onInk : Palette.quietInk) }
                             .tint(Palette.ink)
                             .disabled(!canSave)
                             .accessibilityIdentifier("save")

@@ -87,6 +87,10 @@ public struct AppData: Codable, Equatable, Sendable {
     public var dock = DockStyle.glass
     public var dockMotion = DockMotion.stretch
     public var dockGround = DockGround.usual
+    /// Which of several routines is shown, see `RoutineSwitching`.
+    public var switching = RoutineSwitching.byTime
+    public var routinePick: RoutinePick?
+    public var routineStarts: [RoutineStart] = []
     /// How a routine task opens.
     public var editStyle = EditStyle.cards
     /// Today's finished routines, one result for each at most.
@@ -167,6 +171,9 @@ public struct AppData: Codable, Equatable, Sendable {
         dock = try values.decodeIfPresent(String.self, forKey: .dock).flatMap(DockStyle.init) ?? .glass
         dockMotion = try values.decodeIfPresent(String.self, forKey: .dockMotion).flatMap(DockMotion.init) ?? .stretch
         dockGround = try values.decodeIfPresent(DockGround.self, forKey: .dockGround).map { DockGround(blur: $0.blur, cover: $0.cover) } ?? .usual
+        switching = try values.decodeIfPresent(String.self, forKey: .switching).flatMap(RoutineSwitching.init) ?? .byTime
+        routinePick = try values.decodeIfPresent(RoutinePick.self, forKey: .routinePick)
+        routineStarts = try values.decodeIfPresent([RoutineStart].self, forKey: .routineStarts) ?? []
         editStyle = try values.decodeIfPresent(String.self, forKey: .editStyle).flatMap(EditStyle.init) ?? .cards
     }
 

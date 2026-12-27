@@ -32,6 +32,8 @@ struct DayRoutineEditor: View {
     @State private var planned: [RoutineTask] = []
     @State private var showsTasks = false
     @State private var confirmsDelete = false
+    /// A double tap makes only one.
+    @State private var isCreated = false
 
     init(routine: DayRoutine?, profile: UUID) {
         original = routine
@@ -87,7 +89,11 @@ struct DayRoutineEditor: View {
     }
 
     private var createButton: some View {
-        Button("Create routine", action: save)
+        Button("Create routine") {
+            guard !isCreated else { return }
+            isCreated = true
+            save()
+        }
             .buttonStyle(MorphButtonStyle())
             .opacity(trimmed.isEmpty ? 0.4 : 1)
             .disabled(trimmed.isEmpty)
