@@ -1117,7 +1117,7 @@ final class DawnlineUITests: XCTestCase {
             XCTAssertTrue(app.buttons["To-do"].isSelected)
             for tab in ["Journey", "Routine", "To-do"] {
                 app.buttons[tab].firstMatch.tap()
-                XCTAssertTrue(app.buttons[tab].firstMatch.isSelected, "\(tab) in \(style)")
+                XCTAssertTrue(opens(tab), "\(tab) in \(style)")
             }
             XCTAssertTrue(app.buttons["Routine"].isHittable && app.buttons["Journey"].isHittable && app.buttons["addButton"].isHittable)
             let from = app.buttons["To-do"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), to = app.buttons["Journey"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -1128,6 +1128,33 @@ final class DawnlineUITests: XCTestCase {
             app.buttons["addButton"].tap()
             XCTAssertTrue(app.buttons["save"].waitForExistence(timeout: 5))
             shot("D6 \(style), a new to-do")
+        }
+    }
+
+    /// A tapped tab opens. A tap that got lost still fails, however long this waits.
+    private func opens(_ tab: String) -> Bool {
+        for _ in 0..<10 where !app.buttons[tab].firstMatch.isSelected { Thread.sleep(forTimeInterval: 0.3) }
+        return app.buttons[tab].firstMatch.isSelected
+    }
+
+    /// No tap may get lost, and the app may never stand still. A Mac that stands still itself is told apart by a clock of its own.
+    func testManyTapsOnADock() {
+        for style in Self.docks {
+            launch("-todo", "-sorted", "-timers", "-dock", style)
+            XCTAssertTrue(app.buttons["To-do"].waitForExistence(timeout: 10))
+            let clock = MacClock()
+            for round in 0..<8 {
+                for tab in ["Journey", "Routine", "To-do"] {
+                    let start = Date.now
+                    _ = clock.worst()
+                    app.buttons[tab].firstMatch.tap()
+                    XCTAssertTrue(opens(tab), "\(tab) in \(style), round \(round)")
+                    let took = Date.now.timeIntervalSince(start), late = clock.worst()
+                    if took > 3 { print("SLOW TAP \(style) \(tab) round \(round): \(took) s, the Mac was late by \(late) s") }
+                    XCTAssertFalse(took > 6 && late < 1, "the app stood still for \(took) s, and the Mac did not")
+                }
+            }
+            clock.stop()
         }
     }
 
@@ -1144,12 +1171,12 @@ final class DawnlineUITests: XCTestCase {
         for blur in ["0", "0.3", "1"] {
             launch("-living", "-todo", "-sorted", "-corners", "round", "-dock", "switcher", "-dockBlur", blur)
             XCTAssertTrue(app.buttons["To-do"].waitForExistence(timeout: 10))
-            shot("D8 blur \(blur)")
+            shot("D8 blur \(blur.replacingOccurrences(of: ".", with: ","))")
         }
     }
 
     func testMotionOfTheDocks() {
-        for (style, motion) in [("icons", "stretch"), ("names", "bounce"), ("switcher", "slide"), ("switcher", "pop"), ("names", "comet")] {
+        for (style, motion) in [("icons", "stretch"), ("names", "bounce"), ("switcher", "slide"), ("switcher", "pop"), ("names", "comet"), ("icons", "bounce"), ("icons", "pop")] {
             launch("-living", "-corners", "round", "-moves", "expressive", "-timers", "-motion", "-dock", style, "-dockMotion", motion)
             XCTAssertTrue(app.buttons["To-do"].waitForExistence(timeout: 10))
             Thread.sleep(forTimeInterval: 1)
@@ -3632,4 +3659,26 @@ final class DawnlineUITests: XCTestCase {
         let after = secondsLeft(renamed)
         XCTAssertTrue(after > 0 && after < before, "\(before) seconds were left, and then \(after)")
     }
+}
+
+/// Wakes up ten times a second on a thread of its own, and remembers how late it was.
+private final class MacClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var late = 0.0
+    private var isOn = true
+
+    init() {
+        Thread.detachNewThread { [self] in
+            while lock.withLock({ isOn }) {
+                let start = Date.now
+                Thread.sleep(forTimeInterval: 0.1)
+                let over = Date.now.timeIntervalSince(start) - 0.1
+                lock.withLock { late = max(late, over) }
+            }
+        }
+    }
+
+    /// The longest delay since the last time this was asked.
+    func worst() -> Double { lock.withLock { defer { late = 0 }; return late } }
+    func stop() { lock.withLock { isOn = false } }
 }
