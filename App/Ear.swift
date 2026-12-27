@@ -16,7 +16,10 @@ nonisolated final class Microphone: NSObject, Ear, SNResultsObserving, @unchecke
     /// Everything that can take a while happens here, one after the other. There is one for all of them: the last one has to be closed before the next one opens,
     /// or it switches off the sound the next one has just switched on.
     private static let line = DispatchQueue(label: "app.dawnline.ear", qos: .userInitiated)
-    private var queue: DispatchQueue { Self.line }
+    /// Only for the comparison.
+    static let isOld = ProcessInfo.processInfo.environment["OLD_EAR"] != nil
+    private let own = DispatchQueue(label: "app.dawnline.ear.old", qos: .userInitiated)
+    private var queue: DispatchQueue { Self.isOld ? own : Self.line }
     /// The app tests hand over the sound themselves.
     private let opens: Bool
     private var engine: AVAudioEngine?
@@ -80,7 +83,7 @@ nonisolated final class Microphone: NSObject, Ear, SNResultsObserving, @unchecke
     /// Such news come in groups. Closed at once, and opened again when it has been quiet for a moment: iOS gets stuck when its sound starts and stops many times in a row.
     private func reopen() {
         close()
-        open(in: 0.4)
+        if Self.isOld { open() } else { open(in: 0.4) }
     }
 
     /// Everything that was opened or closed so far is done.
