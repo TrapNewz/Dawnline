@@ -13,15 +13,17 @@ protocol Ear: AnyObject {
 /// It goes on while the screen is off, or nobody could shower with it.
 nonisolated final class Microphone: NSObject, Ear, SNResultsObserving, @unchecked Sendable {
     private let report: @MainActor @Sendable (Sounds) -> Void
-    /// Everything that can take a while happens here, one after the other.
-    private let queue = DispatchQueue(label: "app.dawnline.ear", qos: .userInitiated)
+    /// Everything that can take a while happens here, one after the other. There is one for all of them: the last one has to be closed before the next one opens,
+    /// or it switches off the sound the next one has just switched on.
+    private static let line = DispatchQueue(label: "app.dawnline.ear", qos: .userInitiated)
+    private var queue: DispatchQueue { Self.line }
     /// The app tests hand over the sound themselves.
     private let opens: Bool
     private var engine: AVAudioEngine?
     private var analyzer: (from: SNAudioStreamAnalyzer, format: AVAudioFormat)?
     private var isWanted = false
-    /// Whether another try is planned, and how many seconds after the last one.
-    private var triesAgain = false, pause = 0.0
+    /// The number of the last try that was planned, and how many seconds it comes after the one before.
+    private var plan = 0, pause = 0.0
     /// How strong the last pieces of sound were. Eight of them are about as long as what iOS looks at.
     private var strengths: [Double] = []
     private var watching: [any NSObjectProtocol] = []
@@ -75,10 +77,14 @@ nonisolated final class Microphone: NSObject, Ear, SNResultsObserving, @unchecke
         }
     }
 
+    /// Such news come in groups. Closed at once, and opened again when it has been quiet for a moment: iOS gets stuck when its sound starts and stops many times in a row.
     private func reopen() {
         close()
-        open()
+        open(in: 0.4)
     }
+
+    /// Everything that was opened or closed so far is done.
+    static func settle() async { await withCheckedContinuation { done in line.async { done.resume() } } }
 
     private func open() {
         guard isWanted, opens, engine == nil else { return }
@@ -99,12 +105,17 @@ nonisolated final class Microphone: NSObject, Ear, SNResultsObserving, @unchecke
 
     /// Something else has the microphone, like a phone call. Soon at first, then every ten seconds.
     private func openLater() {
-        guard !triesAgain else { return }
-        triesAgain = true
         pause = min(10, max(1, pause * 2))
-        queue.asyncAfter(deadline: .now() + pause) { [weak self] in
-            self?.triesAgain = false
-            self?.open()
+        open(in: pause)
+    }
+
+    /// Only the last plan counts.
+    private func open(in seconds: Double) {
+        plan += 1
+        let mine = plan
+        queue.asyncAfter(deadline: .now() + seconds) { [weak self] in
+            guard let self, plan == mine else { return }
+            open()
         }
     }
 
