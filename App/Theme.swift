@@ -446,9 +446,11 @@ private struct StatusBarCover: ViewModifier {
 
 enum Motion {
     /// For what changes behind a closing sheet: it waits until there is something to see. The change itself is saved at once.
-    static let behindSheet = Animation.smooth(duration: 0.45).delay(0.22)
+    static var behindSheet: Animation { .move(0.45).delay(0.22) }
+    /// The same for a change to another page. Without a bounce in any style, because pages lie side by side and must not show an edge.
+    static let pageBehindSheet = Animation.smooth(duration: 0.45).delay(0.22)
     /// Something ticked drops into the light, and the line makes room for it.
-    static let drop = Animation.spring(duration: 0.62, bounce: 0.14)
+    static var drop: Animation { .move(0.62, bounce: 0.14) }
 }
 
 extension AnyTransition {
@@ -468,10 +470,14 @@ struct PressStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .opacity(configuration.isPressed ? 0.7 : 1)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? scale : 1)
-            .animation(.spring(duration: 0.3, bounce: 0.4), value: configuration.isPressed)
+        let motion = Appearance.shared.motion
+        Held(isPressed: configuration.isPressed) { isDown in
+            configuration.label
+                .environment(\.isPressed, motion.isExpressive && isDown)
+                .opacity(isDown ? (motion.isExpressive ? 0.88 : 0.7) : 1)
+                .scaleEffect(isDown && !reduceMotion ? motion.pressed(scale) : 1)
+                .animation(.move(0.3, bounce: 0.4), value: isDown)
+        }
     }
 }
 
@@ -487,11 +493,27 @@ struct MorphButtonStyle: ButtonStyle {
     enum Kind { case main, tonal }
     var kind: Kind = .main
     var height: CGFloat = 64
-    @Environment(\.corners) private var corners
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        Held(isPressed: configuration.isPressed) { MorphButton(label: configuration.label, kind: kind, height: height, isDown: $0) }
+    }
+}
+
+private struct MorphButton<Label: View>: View {
+    @Environment(\.corners) private var corners
+    @Environment(\.buttonRow) private var row
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let label: Label
+    let kind: MorphButtonStyle.Kind
+    let height: CGFloat
+    let isDown: Bool
+    @State private var id = UUID()
+
+    var body: some View {
+        let motion = Appearance.shared.motion, room = motion.isExpressive && !reduceMotion ? row?.ends(of: id) ?? ButtonRoom.Ends() : ButtonRoom.Ends()
+        // In a row it grows to the sides instead.
+        let shrinks = isDown && !reduceMotion && room == ButtonRoom.Ends()
+        label
             .font(.headline)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
@@ -499,10 +521,17 @@ struct MorphButtonStyle: ButtonStyle {
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: height)
             .foregroundStyle(kind == .main ? Palette.onInk : Palette.toneInk)
-            .background(kind == .main ? (Appearance.shared.isInk ? Palette.tick : Palette.ink) : Palette.tone, in: CornerShape(corners.button(height: Double(height), isPressed: configuration.isPressed)))
+            .background {
+                CornerShape(motion.button(corners, height: Double(height), isPressed: isDown))
+                    .fill(kind == .main ? (Appearance.shared.isInk ? Palette.tick : Palette.ink) : Palette.tone)
+                    .padding(.leading, -room.leading)
+                    .padding(.trailing, -room.trailing)
+            }
             .contentShape(.rect)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
-            .animation(.spring(duration: 0.3, bounce: 0.4), value: configuration.isPressed)
+            .scaleEffect(shrinks ? motion.pressed(0.97) : 1)
+            .animation(.move(0.3, bounce: 0.4), value: isDown)
+            .animation(.move(0.3, bounce: 0.4), value: room)
+            .joinsRow(id, isDown: isDown)
     }
 }
 
@@ -518,10 +547,11 @@ struct GlassIconButton: View {
             Image(systemName: InkSymbol.now(symbol))
                 .font(.system(size: isInk ? 21 : 17, weight: isInk ? .light : .semibold))
                 .foregroundStyle(Palette.ink)
+                .leaps()
                 .frame(width: 46, height: 46)
                 .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .tapStyle()
         .accessibilityLabel(title)
         // In Ink only the symbol.
         Group { if isInk { button } else { button.onGlass(in: .circle) } }

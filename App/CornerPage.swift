@@ -37,7 +37,7 @@ struct CornerPage: View {
         let on = style == corners, shape = CornerShape(corners.card())
         return Button {
             turns[style, default: 0] += 1
-            withAnimation(.spring(duration: 0.45, bounce: 0.2)) { model.change { $0.corners = style } }
+            withAnimation(.move(0.45, bounce: 0.2)) { model.change { $0.corners = style } }
         } label: {
             VStack(spacing: 14) {
                 CornerPicture(style: style, turn: turns[style] ?? 0, delay: 0.25 + 0.14 * Double(place))

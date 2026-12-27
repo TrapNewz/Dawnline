@@ -88,8 +88,8 @@ struct InkComet: View {
 }
 
 extension View {
-    /// Switches in here look like those of the theme that is on.
-    @ViewBuilder func linesSwitches() -> some View { if Appearance.shared.isInk { toggleStyle(LinesSwitch()) } else { self } }
+    /// Switches in here look like those of the theme that is on, and move like everything else.
+    func linesSwitches() -> some View { toggleStyle(ThemeSwitch()) }
 }
 
 /// A switch for Lines. The one of iOS has a white knob, which could not be seen on white.
@@ -107,7 +107,7 @@ struct LinesSwitch: ToggleStyle {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .animation(.spring(duration: 0.3, bounce: 0.25), value: on)
+        .animation(.move(0.3, bounce: 0.25), value: on)
         .sensoryFeedback(.selection, trigger: on)
         // For VoiceOver it stays the switch that everybody knows.
         .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
@@ -162,14 +162,14 @@ struct InkStage: View {
 struct PlainForm<Content: View>: View {
     @ViewBuilder let content: Content
 
-    var body: some View { Form { Group { content }.modifier(PlainRows()) }.modifier(PlainPage()) }
+    var body: some View { Form { Group { content }.modifier(PlainRows()) }.modifier(PlainPage()).linesSwitches().modifier(PushesPages()) }
 }
 
 /// The same for a list whose rows can be moved or swiped away.
 struct PlainList<Content: View>: View {
     @ViewBuilder let content: Content
 
-    var body: some View { List { Group { content }.modifier(PlainRows()) }.modifier(PlainPage()) }
+    var body: some View { List { Group { content }.modifier(PlainRows()) }.modifier(PlainPage()).linesSwitches().modifier(PushesPages()) }
 }
 
 private struct PlainRows: ViewModifier {
@@ -177,5 +177,5 @@ private struct PlainRows: ViewModifier {
 }
 
 private struct PlainPage: ViewModifier {
-    func body(content: Content) -> some View { if Appearance.shared.isInk { content.scrollContentBackground(.hidden).background(Palette.page.ignoresSafeArea()).toggleStyle(LinesSwitch()) } else { content } }
+    func body(content: Content) -> some View { if Appearance.shared.isInk { content.scrollContentBackground(.hidden).background(Palette.page.ignoresSafeArea()) } else { content } }
 }

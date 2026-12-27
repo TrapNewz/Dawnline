@@ -221,7 +221,7 @@ struct PackEditor: View {
                     if let original { deleteButton(original) }
                 }
                 .padding(16)
-                .animation(.smooth(duration: 0.3), value: haveTimes)
+                .animation(.move(0.3), value: haveTimes)
             }
             .editorPage(title: original == nil ? "New pack" : "Edit pack", top: Palette.dawnTop, canSave: !trimmed.isEmpty && !picked.isEmpty, save: save)
         }
@@ -361,7 +361,7 @@ struct PackRoutines: View {
 
     private func header(_ routine: Pack.Routine, index: Int, isOpen: Bool) -> some View {
         HStack(spacing: 0) {
-            Button { withAnimation(.smooth(duration: 0.3)) { if isOpen { open.remove(index) } else { open.insert(index) } } } label: {
+            Button { withAnimation(.move(0.3)) { if isOpen { open.remove(index) } else { open.insert(index) } } } label: {
                 HStack(spacing: 14) {
                     Badge(symbol: routine.symbol, scalloped: isOpen, fill: Tint.orange.fill, ink: Tint.orange.ink)
                     VStack(alignment: .leading, spacing: 2) {
@@ -479,9 +479,9 @@ private struct AddPackPage: View {
             // Made for certain days of the week, such as three for the gym and quiet ones in between.
             else if pack.routines.contains(where: { !$0.weekdays.isEmpty }) { target = .newProfile }
         }
-        .animation(.smooth(duration: 0.3), value: chosen)
-        .animation(.smooth(duration: 0.3), value: target)
-        .animation(.smooth(duration: 0.3), value: usesTimes)
+        .animation(.move(0.3), value: chosen)
+        .animation(.move(0.3), value: target)
+        .animation(.move(0.3), value: usesTimes)
     }
 
     private var taskCount: String {

@@ -46,7 +46,7 @@ struct TasksTitle: View {
                 .transition(.pop(reduceMotion))
             }
             if canMove {
-                Button { withAnimation(.smooth(duration: 0.3)) { isMoving.toggle() } } label: {
+                Button { withAnimation(.move(0.3)) { isMoving.toggle() } } label: {
                     Text(isMoving ? "Done" : "Edit")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(Palette.tick)
@@ -102,7 +102,7 @@ struct RoutineFlow: View {
     /// Where the rows are. Not watched, so scrolling costs nothing.
     private final class Places { var frames: [UUID: CGRect] = [:] }
 
-    private static let shift = Animation.spring(duration: 0.34, bounce: 0.16)
+    private static var shift: Animation { .move(0.34, bounce: 0.16) }
 
     var body: some View {
         VStack(spacing: corners.gap) {
@@ -312,7 +312,7 @@ struct CooldownChips: View {
         .padding(14)
         .tile()
         .sensoryFeedback(.selection, trigger: seconds)
-        .animation(.smooth(duration: 0.25), value: seconds)
+        .animation(.move(0.25), value: seconds)
     }
 
     private func chip(_ length: Int) -> some View {
@@ -326,7 +326,7 @@ struct CooldownChips: View {
 
     private var others: some View {
         Menu {
-            Button("Custom time", systemImage: "clock") { withAnimation(.smooth(duration: 0.35)) { isExact = true } }
+            Button("Custom time", systemImage: "clock") { withAnimation(.move(0.35)) { isExact = true } }
             Picker("Cooldown after it", selection: $seconds) {
                 ForEach(RunSettings.choices(with: seconds).filter { !Self.usual.contains($0) }, id: \.self) { Text(RunSettings.text($0)).tag($0) }
             }
@@ -387,6 +387,6 @@ struct CooldownPicker: View {
 
     private func set(_ seconds: Int) {
         guard seconds != Self.mixed else { return }
-        withAnimation(.smooth) { model.change { data in if let routine { data.setCooldowns(seconds, in: routine) } else { data.setCooldown(seconds) } } }
+        withAnimation(.move()) { model.change { data in if let routine { data.setCooldowns(seconds, in: routine) } else { data.setCooldown(seconds) } } }
     }
 }

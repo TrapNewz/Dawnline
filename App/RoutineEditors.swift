@@ -77,7 +77,7 @@ struct TaskEditor: View {
                     }
                 }
                 .padding(16)
-                .animation(.smooth(duration: 0.35), value: isWater)
+                .animation(.move(0.35), value: isWater)
             }
             .editorPage(title: original == nil ? "New task" : "Edit task", top: Palette.dawnTop, canSave: canSave, save: save)
         }
@@ -108,7 +108,7 @@ struct TaskEditor: View {
                 LengthRow(length: $length, since: canTrack ? $since : nil).tile(isWater ? 2 : 0, of: isWater ? 3 : sign == nil ? 1 : 2)
                 if let sign { HandsFreeRow(sign: sign, isOn: $isHandsFree).tile(1, of: 2).transition(.settle(reduceMotion)) }
             }
-            .animation(.smooth(duration: 0.35), value: sign)
+            .animation(.move(0.35), value: sign)
             Text(hint)
                 .font(.subheadline)
                 .foregroundStyle(Palette.soft)
@@ -263,7 +263,7 @@ struct RoutineEditor: View {
                     }
                 }
                 .padding(16)
-                .animation(.smooth, value: tasks.count)
+                .animation(.move(), value: tasks.count)
             }
             .scrollsForRows()
             .background(Palette.page.ignoresSafeArea())

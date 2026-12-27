@@ -32,7 +32,7 @@ struct EditStylePage: View {
         let on = style == model.data.editStyle, shape = CornerShape(corners.card())
         return Button {
             turns[style, default: 0] += 1
-            withAnimation(.smooth(duration: 0.3)) { model.change { $0.editStyle = style } }
+            withAnimation(.move(0.3)) { model.change { $0.editStyle = style } }
         } label: {
             VStack(spacing: 14) {
                 EditPicture(style: style, turn: turns[style] ?? 0)

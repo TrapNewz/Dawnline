@@ -173,9 +173,9 @@ struct RemindersPage: View {
                 }
             }
         }
-        .animation(.smooth, value: model.data.reminders.isOn)
-        .animation(.smooth, value: lists)
-        .animation(.smooth, value: model.remindersBlocked)
+        .animation(.move(), value: model.data.reminders.isOn)
+        .animation(.move(), value: lists)
+        .animation(.move(), value: model.remindersBlocked)
         .sheet(isPresented: $isCopying) { CopyRemindersSheet() }
         .navigationTitle("Reminders")
         .navigationBarTitleDisplayMode(.inline)
@@ -255,9 +255,9 @@ private struct CopyRemindersSheet: View {
     private var isDone: Bool { if case .done = step { true } else { false } }
 
     private func look() async {
-        withAnimation(.smooth) { step = .looking }
+        withAnimation(.move()) { step = .looking }
         let found = await model.openReminders()
-        withAnimation(.smooth) {
+        withAnimation(.move()) {
             switch found {
             case .blocked: step = .blocked
             case .failed: step = .failed
@@ -273,7 +273,7 @@ private struct CopyRemindersSheet: View {
         Task {
             let copied = await model.copyReminders(from: chosen)
             isWorking = false
-            withAnimation(.smooth) { step = copied.map(Step.done) ?? .failed }
+            withAnimation(.move()) { step = copied.map(Step.done) ?? .failed }
         }
     }
 
@@ -334,7 +334,7 @@ private struct CopyRemindersSheet: View {
             .buttonStyle(MorphButtonStyle())
             .disabled(picked == 0 || isWorking)
             .opacity(picked == 0 || isWorking ? 0.4 : 1)
-            .animation(.smooth(duration: 0.3), value: picked)
+            .animation(.move(0.3), value: picked)
             .accessibilityIdentifier("copyNow")
             .padding(.horizontal, 20)
             .padding(.vertical, 10)

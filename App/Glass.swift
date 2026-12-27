@@ -84,7 +84,7 @@ struct GlassChoice: View {
 
     private func keep(_ new: Double) {
         let level = GlassTone(new).level
-        withAnimation(.smooth(duration: 0.25)) { self.level = level }
+        withAnimation(.move(0.25)) { self.level = level }
         model.change { $0.glass = level }
     }
 
@@ -126,7 +126,7 @@ struct GlassChoice: View {
                     .onGlass(in: .circle, reacts: false)
             }
             .environment(\.glassTone, tone)
-            .animation(.smooth(duration: 0.25), value: tone.isDark)
+            .animation(.move(0.25), value: tone.isDark)
         }
         .clipShape(CornerShape(corners.card()))
         .accessibilityHidden(true)

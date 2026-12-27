@@ -19,6 +19,7 @@ enum Icons {
 
 struct Badge: View {
     @Environment(\.corners) private var corners
+    @Environment(\.isPressed) private var isPressed
     let symbol: String
     var size: CGFloat = 44
     var scalloped = false
@@ -39,9 +40,10 @@ struct Badge: View {
             .font(.system(size: size * (size > 60 ? 0.6 : 0.42), weight: size > 60 ? .thin : .light))
             .foregroundStyle(isChosen ? Palette.onTick : Palette.tick)
             .contentTransition(.symbolEffect(.replace))
+            .leaps()
             .frame(width: size, height: size)
-            .background { if size <= 60 { if isSquare { CornerShape(corners.box(Double(size) * 0.9)).fill(Palette.quiet).padding(size * 0.05) } else { Circle().fill(isChosen ? Palette.tick : Palette.quiet).padding(size * 0.05) } } }
-            .animation(.smooth(duration: 0.3), value: symbol)
+            .background { if size <= 60 { if isSquare { CornerShape(corners.box(Double(size) * 0.9)).fill(Palette.quiet).padding(size * 0.05) } else { round(isChosen ? Palette.tick : Palette.quiet).padding(size * 0.05) } } }
+            .animation(.move(0.3), value: symbol)
             .accessibilityHidden(true)
     }
 
@@ -50,12 +52,20 @@ struct Badge: View {
             .font(.system(size: size * 0.42, weight: .medium))
             .foregroundStyle(ink)
             .contentTransition(.symbolEffect(.replace))
+            .leaps()
             .frame(width: size, height: size)
-            .background { if isSquare { CornerShape(corners.box(Double(size))).fill(fill) } else { ScallopShape(amount: scalloped ? 1 : 0).fill(fill) } }
-            .animation(.spring(duration: 0.5, bounce: 0.35), value: scalloped)
-            .animation(.smooth(duration: 0.3), value: symbol)
-            .animation(.smooth(duration: 0.3), value: fill)
+            .background { if isSquare { CornerShape(isPressed ? corners.box(Double(size)).scaled(1.5) : corners.box(Double(size))).fill(fill) } else { round(fill) } }
+            .animation(.move(0.5, bounce: 0.35), value: scalloped)
+            .animation(.move(0.3), value: symbol)
+            .animation(.move(0.3), value: fill)
             .accessibilityHidden(true)
+    }
+
+    /// In the expressive style a pressed one gets a soft edge and turns, and the large one of a running task never stays the same for long.
+    @ViewBuilder private func round(_ fill: Color) -> some View {
+        if !Appearance.shared.motion.isExpressive { ScallopShape(amount: scalloped ? 1 : 0).fill(fill) }
+        else if scalloped, size >= 60 { LivingBlob(fill: fill) }
+        else { BlobShape(step: isPressed ? 1 : 0, forms: [scalloped ? .cookie : .circle, .flower]).fill(fill).scaleEffect(isPressed ? 1.16 : 1) }
     }
 }
 
@@ -105,14 +115,22 @@ private struct PageOrigin: ViewModifier {
 
 struct TickMark: View {
     let on: Bool
+    private var isLively: Bool { Appearance.shared.motion.isExpressive }
+
     var body: some View {
         ZStack {
             Circle().strokeBorder(on ? Palette.tick : Palette.quietInk.opacity(Appearance.shared.isInk ? 1 : 0.6), lineWidth: Appearance.shared.isInk ? 1.5 : 2)
-            Circle().fill(Palette.tick).scaleEffect(on ? 1 : 0.2).opacity(on ? 1 : 0)
-            Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Palette.onTick).opacity(on ? 1 : 0)
+            if isLively {
+                // Wider than the ring, so that nothing of it shows between the waves of the edge.
+                BlobShape(step: on ? 1 : 0, forms: [.circle, .cookie]).fill(Palette.tick).padding(-2.5).scaleEffect(on ? 1 : 0.2).opacity(on ? 1 : 0)
+                Sparks(on: on, colour: Palette.tick)
+            } else {
+                Circle().fill(Palette.tick).scaleEffect(on ? 1 : 0.2).opacity(on ? 1 : 0)
+            }
+            Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Palette.onTick).scaleEffect(on || !isLively ? 1 : 0.3).opacity(on ? 1 : 0)
         }
         .frame(width: 28, height: 28)
-        .animation(.spring(duration: 0.35, bounce: 0.4), value: on)
+        .animation(.move(0.35, bounce: 0.4), value: on)
         .accessibilityHidden(true)
     }
 }
@@ -128,10 +146,11 @@ struct BoxTick: View {
         ZStack {
             box.strokeBorder(on ? tint.ink : Palette.quietInk.opacity(Appearance.shared.isInk ? 1 : 0.6), lineWidth: Appearance.shared.isInk ? 1.5 : 2)
             box.fill(tint.ink).scaleEffect(on ? 1 : 0.2).opacity(on ? 1 : 0)
+            if Appearance.shared.motion.isExpressive { Sparks(on: on, colour: tint.ink) }
             Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Appearance.shared.isInk ? Palette.onTick : tint.fill).opacity(on ? 1 : 0)
         }
         .frame(width: 24, height: 24)
-        .animation(.spring(duration: 0.35, bounce: 0.4), value: on)
+        .animation(.move(0.35, bounce: 0.4), value: on)
         .accessibilityHidden(true)
     }
 }
@@ -153,7 +172,7 @@ struct CardHeader<Detail: View, Options: View>: View {
     var body: some View {
         // The names below each other begin at the same place, whatever the size of the icon.
         HStack(spacing: 0) {
-            Button { withAnimation(.spring(duration: 0.45, bounce: 0.18)) { toggle() } } label: {
+            Button { withAnimation(.move(0.45, bounce: 0.18)) { toggle() } } label: {
                 HStack(spacing: 36 - badge.size / 2) {
                     badge
                     VStack(alignment: .leading, spacing: 2) {
@@ -290,7 +309,7 @@ struct StepRow: View {
         .padding(.leading, 18)
         .padding(.trailing, 10)
         .padding(.vertical, 10)
-        .animation(.snappy(duration: 0.2), value: amount)
+        .animation(.move(0.2, bounce: 0.15), value: amount)
         .sensoryFeedback(.selection, trigger: amount)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
@@ -328,7 +347,7 @@ struct LengthRow: View {
             if let since, let start = since.wrappedValue {
                 ClockHere(start: start) { seconds in
                     // After a few seconds it was a slip.
-                    withAnimation(.smooth(duration: 0.35)) {
+                    withAnimation(.move(0.35)) {
                         if let seconds, seconds >= RoutineTask.shortest { length = seconds }
                         since.wrappedValue = nil
                     }
@@ -338,7 +357,7 @@ struct LengthRow: View {
                 choice.transition(.swap(reduceMotion))
             }
         }
-        .animation(.smooth(duration: 0.35), value: isExact)
+        .animation(.move(0.35), value: isExact)
     }
 
     /// It is still open from the name, and would lie over the wheels.
@@ -359,7 +378,7 @@ struct LengthRow: View {
                 if let since {
                     Button {
                         closeKeyboard()
-                        withAnimation(.smooth(duration: 0.35)) { since.wrappedValue = .now }
+                        withAnimation(.move(0.35)) { since.wrappedValue = .now }
                     } label: { LengthFace(text: "Track it now", on: false, symbol: "stopwatch") }
                         .buttonStyle(.press(0.94))
                         .accessibilityIdentifier("trackNow")
@@ -413,14 +432,14 @@ private struct ClockHere: View {
                 TimelineView(.periodic(from: start, by: 1)) { now in
                     let seconds = seconds(at: now.date)
                     BigNumber(text: QuickTask.clock(Double(seconds)), size: 72, countsDown: false)
-                        .animation(reduceMotion || TestSupport.isCalm ? nil : .snappy(duration: 0.3), value: seconds)
+                        .animation(reduceMotion || TestSupport.isCalm ? nil : .move(0.3, bounce: 0.15), value: seconds)
                         .accessibilityLabel(Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide)))
                         .accessibilityAddTraits(.updatesFrequently)
                         .accessibilityIdentifier("trackClock")
                 }
                 Text("Your time is running").font(.subheadline).foregroundStyle(Palette.soft)
             }
-            HStack(spacing: 8) {
+            ButtonRow {
                 Button("Cancel") { end(nil) }.buttonStyle(MorphButtonStyle(kind: .tonal, height: 54)).accessibilityIdentifier("cancelTrack")
                 Button { end(seconds(at: .now)) } label: { Label("Done", systemImage: "checkmark") }.buttonStyle(MorphButtonStyle(height: 54)).accessibilityIdentifier("finishTrack")
             }
@@ -507,7 +526,7 @@ private struct WaterAmount: View {
         Text("\(WaterText.litres(model.waterToday)) of \(WaterText.litres(goal * bottleML)) L today")
             .foregroundStyle(Palette.soft)
             .contentTransition(.numericText())
-            .animation(.smooth(duration: 0.35), value: model.waterToday)
+            .animation(.move(0.35), value: model.waterToday)
     }
 }
 
@@ -532,7 +551,7 @@ struct WaterDrops: View {
             }
             if !isRow { WaterAmount(bottleML: bottleML, goal: goal).font(.callout) }
         }
-        .animation(.spring(duration: 0.35, bounce: 0.45), value: ml)
+        .animation(.move(0.35, bounce: 0.45), value: ml)
         .sensoryFeedback(.increase, trigger: ml)
     }
 
@@ -570,7 +589,7 @@ struct WaitingToggle: View {
             wanted = new
             Task {
                 await set(new)
-                withAnimation(.smooth) { wanted = nil }
+                withAnimation(.move()) { wanted = nil }
             }
         }))
     }
@@ -597,7 +616,7 @@ struct TintPicker: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
         .tile()
-        .animation(.spring(duration: 0.35, bounce: 0.3), value: tint)
+        .animation(.move(0.35, bounce: 0.3), value: tint)
         .sensoryFeedback(.selection, trigger: tint)
     }
 }

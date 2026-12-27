@@ -30,10 +30,10 @@ struct JourneyScreen: View {
                     .padding(.top, 8)
                     .frame(height: max(60, 340 * scale - top), alignment: .top)
                     VStack(spacing: 22) {
-                        heading
-                        today
-                        stages
-                        if journey.stage == .dawnCrystal { crystals }
+                        heading.arrives(0)
+                        today.arrives(1)
+                        stages.arrives(2)
+                        if journey.stage == .dawnCrystal { crystals.arrives(3) }
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 14)
@@ -125,7 +125,7 @@ struct JourneyScreen: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .animation(.smooth(duration: 0.4), value: journey.xp)
+        .animation(.move(0.4), value: journey.xp)
     }
 
     private var wayToGo: String {
@@ -196,7 +196,7 @@ struct JourneyScreen: View {
                 HStack(spacing: 10) {
                     ForEach(max(0, journey.suns + 1 - Crystal.count)...journey.suns, id: \.self) { number in
                         let isChosen = number == journey.flying.number
-                        Button { withAnimation(.smooth) { model.change { $0.journey.chosenCrystal = number == journey.suns ? nil : number } } } label: {
+                        Button { withAnimation(.move()) { model.change { $0.journey.chosenCrystal = number == journey.suns ? nil : number } } } label: {
                             MarkCanvas(marks: Crystal(number).small, width: 44, sky: .dawnCrystal)
                                 .frame(width: 38, height: 38)
                                 .clipShape(.circle)
@@ -210,7 +210,7 @@ struct JourneyScreen: View {
                     }
                 }
             }
-            Toggle("Crystal on the Routine page", isOn: Binding(get: { !journey.hidesCrystal }, set: { shows in withAnimation(.smooth) { model.change { $0.journey.hidesCrystal = !shows } } }))
+            Toggle("Crystal on the Routine page", isOn: Binding(get: { !journey.hidesCrystal }, set: { shows in withAnimation(.move()) { model.change { $0.journey.hidesCrystal = !shows } } }))
                 .foregroundStyle(Palette.ink)
                 .tint(Palette.tick)
                 .linesSwitches()
@@ -224,7 +224,7 @@ struct JourneyScreen: View {
 
     private func look(at stage: Stage) {
         guard stage != shown else { return }
-        withAnimation(.smooth(duration: 0.45)) {
+        withAnimation(.move(0.45)) {
             looksAt = stage == journey.stage ? nil : stage
             looks += 1
         }
@@ -249,13 +249,17 @@ private struct LevelBar: View {
     let part: Double
 
     var body: some View {
+        if Appearance.shared.motion.isExpressive { WaveBar(part: part).animation(.move(0.6), value: part).accessibilityHidden(true) } else { plain }
+    }
+
+    private var plain: some View {
         GeometryReader { geo in
             Capsule().fill(Palette.quiet)
                 .overlay(alignment: .leading) { Capsule().fill(Palette.line).frame(width: max(8, geo.size.width * part)) }
                 .clipShape(.capsule)
         }
         .frame(height: 8)
-        .animation(.smooth(duration: 0.6), value: part)
+        .animation(.move(0.6), value: part)
         .accessibilityHidden(true)
     }
 }
