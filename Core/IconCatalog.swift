@@ -35,7 +35,7 @@ public enum IconCatalog {
     public static func prepare() { _ = (match("water"), label("drop.fill")) }
 
     /// What VoiceOver reads for an icon.
-    public static func label(_ symbol: String) -> String { labels[symbol] ?? symbol.replacingOccurrences(of: ".", with: " ") }
+    public static func label(_ symbol: String) -> String { labels[symbol] ?? symbol.split(separator: ".", omittingEmptySubsequences: false).joined(separator: " ") }
 
     /// The icon that fits the words best, or nil when none does.
     public static func match(_ text: String) -> String? { ranked(tokens(text)).first }
@@ -98,17 +98,32 @@ public enum IconCatalog {
 
     private static func icon(_ line: Substring) -> CatalogIcon {
         let parts = line.split(separator: "|", maxSplits: 1)
-        let phrases = parts[1].split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
-        return CatalogIcon(symbol: parts[0].trimmingCharacters(in: .whitespaces), label: phrases[0],
+        let phrases = parts[1].split(separator: ",").map(trimmed)
+        return CatalogIcon(symbol: trimmed(parts[0]), label: phrases[0],
                            words: phrases.flatMap(tokens), phrases: phrases.map(tokens).map { words in
             let stems = words.map(stem)
             return CatalogIcon.Phrase(words: words, stems: stems, score: stems.reduce(0) { $0 + weight($1) } + (stems.count > 1 ? 1 : 0))
         })
     }
 
+    // The list is read right after the start, while iOS still loads parts of the app. Foundation's functions for text can end the app then, so these do without them.
+
+    private static func trimmed(_ text: Substring) -> String {
+        String(text.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed())
+    }
+
+    /// The words in small letters, without what only shows whose something is: "dog's" is "dog".
     static func tokens(_ text: String) -> [String] {
-        text.lowercased().replacingOccurrences(of: "’", with: "'").replacingOccurrences(of: "'s", with: "")
-            .split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        let letters = Array(text.lowercased())
+        var words: [String] = [], word = "", place = 0
+        while place < letters.count {
+            let letter = letters[place]
+            place += 1
+            if letter == "'" || letter == "’", place < letters.count, letters[place] == "s" { place += 1 }
+            else if letter.isLetter || letter.isNumber { word.append(letter) }
+            else if !word.isEmpty { words.append(word); word = "" }
+        }
+        return word.isEmpty ? words : words + [word]
     }
 
     /// Cuts a word to its root, so "brushing", "brushes" and "brush" are the same. Only has to agree with itself.
@@ -137,7 +152,7 @@ public enum IconCatalog {
 }
 
 /// "symbol | name, phrase, phrase". One line per icon.
-private let iconLibrary: [(name: String, lines: String)] = [
+let iconLibrary: [(name: String, lines: String)] = [
     ("Body and care", """
     shower.fill | shower, take shower
     bathtub.fill | bath, bathtub, bathe, take bath, soak, bubble bath
