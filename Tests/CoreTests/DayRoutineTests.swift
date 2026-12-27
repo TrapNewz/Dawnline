@@ -436,53 +436,17 @@ private let main = RoutineProfile.mainID
     }
 }
 
-@Suite struct LightGlideTests {
-    private let start = at(9)
-
-    @Test func itArrivesAndCalmsDown() {
-        let glide = LightGlide(from: 0, to: 2, start: start)
-        #expect(glide.pose(at: start).place == 0 && glide.pose(at: start).wave == 0)
-        #expect(glide.pose(at: start + LightGlide.time) == .resting(at: 2))
-        #expect(glide.isOver(at: start + LightGlide.time) && !glide.isOver(at: start + 0.5))
-        #expect(glide.pose(at: start - 60).place == 0, "a clock that was set back")
-        #expect(abs(glide.pose(at: start + LightGlide.way).place - 2) < 0.0001)
-        #expect(glide.pose(at: start + LightGlide.way).wave > 0.9, "the wave goes on for a moment")
+/// The cards a new routine can begin with.
+@Suite struct RoutineBeginningTests {
+    @Test func everyReadyMadeOneIsThereOnce() {
+        #expect(RoutinePreset.forAnother.count == RoutinePreset.all.count && Set(RoutinePreset.forAnother) == Set(RoutinePreset.all))
+        #expect(RoutinePreset.forAnother.first?.id == "evening", "most people have a morning already")
     }
 
-    @Test(arguments: [(0.0, 1.0), (0, 5), (3, 1), (1.4, 2)]) func nothingJumps(from: Double, to: Double) {
-        let glide = LightGlide(from: from, to: to, start: start)
-        var last = glide.pose(at: start)
-        for step in 1...150 {
-            let pose = glide.pose(at: start + Double(step) / 120)
-            #expect(abs(pose.place - last.place) < abs(to - from) * 0.04)
-            #expect(abs(pose.wave - last.wave) < 0.06)
-            #expect(pose.place > min(from, to) - abs(to - from) * 0.05 && pose.place < max(from, to) + abs(to - from) * 0.05, "only a little over its goal")
-            last = pose
-        }
-        #expect(last == .resting(at: to))
-    }
-
-    @Test func itCanWait() {
-        let glide = LightGlide(from: 1, to: 0, start: .distantFuture)
-        #expect(glide.pose(at: start).place == 1 && glide.pose(at: start).wave == 0)
-        #expect(!glide.isOver(at: start))
-    }
-
-    /// Both would look nearly the same on the line of the day.
-    @Test func morningAndEveningHaveDifferentIcons() {
-        #expect(IconCatalog.match("Morning") == "sun.max.fill")
-        #expect(IconCatalog.match("Evening") == "moon.stars.fill")
-        #expect(IconCatalog.match("Evening routine") == "moon.stars.fill")
-        #expect(IconCatalog.match("Gym") == "dumbbell.fill")
-    }
-
-    @Test func theWaveIsOnlyBehindIt() {
-        let pose = LightGlide(from: 0, to: 1, start: start).pose(at: start + 0.4)
-        #expect(pose.ripple(behind: 0) == 0 && pose.ripple(behind: -30) == 0)
-        #expect((1...200).contains { abs(pose.ripple(behind: Double($0))) > 0.2 })
-        #expect((1...400).allSatisfy { abs(pose.ripple(behind: Double($0))) <= 1 })
-        #expect(abs(pose.ripple(behind: 500)) < 0.01, "far away the line is calm")
-        #expect(LightGlide.Pose.resting(at: 1).ripple(behind: 20) == 0)
+    @Test(arguments: RoutinePreset.all) func itsTimesFitTheDay(preset: RoutinePreset) {
+        let times = preset.usualTimes
+        #expect(times.count == 2 && times[0] < times[1] && times.allSatisfy { (0..<1440).contains($0) && $0 % 30 == 0 })
+        if preset.id == "evening" { #expect(times.allSatisfy { $0 >= 18 * 60 }) }
     }
 }
 

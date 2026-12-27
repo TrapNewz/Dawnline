@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.4.0
+
+- A new way to several routines: right over Start you see the one that is shown, with its time. Switch brings out all of them as cards, with a tick on those that are done, and one tap shows another one. The line with the small sun is gone.
+- The pencil on the chosen card opens the routine, to change its name, icon, time and tasks.
+- A new routine begins with a card: Wind down, Gym morning, Work day and more, a copy of one of yours, or an empty one. Then one page shows everything, and Create routine is right there.
+
 ## 3.3.1
 
 - Fixed: when you moved a task in your routine and let go, it jumped back to its old place for a moment. It now glides to its new place, in every theme.

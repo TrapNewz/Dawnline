@@ -554,6 +554,8 @@ private struct StartBottom: View {
 
     /// The order of the tasks is being changed.
     @State private var isMoving = false
+    /// The routines of today are out as cards.
+    @State private var isPicking = false
 
     private var isDone: Bool { model.routineResult != nil }
     /// A further routine has its start time on its own page.
@@ -566,59 +568,80 @@ private struct StartBottom: View {
     var body: some View {
         let routine = model.todaysRoutine, tasks = model.todaysTasks, today = Set(tasks.map(\.id)), others = model.data.tasks(in: routine.id).filter { !today.contains($0.id) }
         VStack(alignment: .leading, spacing: 28) {
-            ZStack {
-                if tasks.isEmpty {
-                    Button("Add a task") { model.sheet = .newTask }.buttonStyle(MorphButtonStyle()).transition(.swap(reduceMotion))
+            VStack(spacing: 10) {
+                if model.hasSeveralRoutines { RoutineSwitch(routine: routine, detail: model.detail(of: routine), isOpen: $isPicking).transition(.settle(reduceMotion)) }
+                if isPicking {
+                    RoutineCards(routines: model.todaysRoutines, shown: routine.id) { routine in
+                        withAnimation(.move(0.45, bounce: 0.12)) { isPicking = false }
+                        model.show(routine.id)
+                    }
+                    // They go at once, or they would shine through under Start.
+                    .transition(.asymmetric(insertion: .settle(reduceMotion), removal: .opacity.animation(.easeOut(duration: 0.1))))
                 } else {
-                    Button(isDone ? "Start again" : "Start") { withAnimation(.move(0.5)) { model.startRoutine() } }
-                        .buttonStyle(MorphButtonStyle(kind: isDone ? .tonal : .main))
-                        // The strongest thing on the page. It steps back while a card is open, or its ends would stick out beside it.
-                        .opacity(model.openTask == nil ? 1 : 0.3)
-                        // In Ink this button becomes the line that falls down.
-                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { model.startFrame = $0 }
-                        .accessibilityIdentifier("start")
-                        // On its way out of the screen it fades, or it would be a dark smear behind the clock.
-                        .visualEffect { content, place in
-                            let top = Double(place.frame(in: .global).minY)
-                            return content.opacity(min(1, max(0, (top - 24) / 38)))
+                    ZStack {
+                        if tasks.isEmpty {
+                            Button("Add a task") { model.sheet = .newTask }.buttonStyle(MorphButtonStyle()).transition(.swap(reduceMotion))
+                        } else {
+                            Button(isDone ? "Start again" : "Start") { withAnimation(.move(0.5)) { model.startRoutine() } }
+                                .buttonStyle(MorphButtonStyle(kind: isDone ? .tonal : .main))
+                                // The strongest thing on the page. It steps back while a card is open, or its ends would stick out beside it.
+                                .opacity(model.openTask == nil ? 1 : 0.3)
+                                // In Ink this button becomes the line that falls down.
+                                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { model.startFrame = $0 }
+                                .accessibilityIdentifier("start")
+                                // On its way out of the screen it fades, or it would be a dark smear behind the clock.
+                                .visualEffect { content, place in
+                                    let top = Double(place.frame(in: .global).minY)
+                                    return content.opacity(min(1, max(0, (top - 24) / 38)))
+                                }
+                                .transition(.swap(reduceMotion))
                         }
-                        .transition(.swap(reduceMotion))
+                    }
                 }
             }
-            if model.hasSeveralRoutines { RoutineLine().arrives(1).transition(.settle(reduceMotion)) }
-            if asksForTime || model.notificationsBlocked || water(in: tasks) != nil || model.data.trackedTask != nil {
-                VStack(spacing: 12) {
-                    if let track = model.data.track, let task = model.data.trackedTask {
-                        TrackRow(task: task, track: track) { model.openTracking(among: tasks, from: $0) }.transition(.settle(reduceMotion))
-                    }
-                    if asksForTime {
-                        HintCard(title: "Set a start time", text: "Be told when your routine starts") { model.sheet = .startTime }.opensPage("startTime").transition(.settle(reduceMotion))
-                    } else if model.notificationsBlocked {
-                        HintCard(title: "Turn on notifications", text: "They are off, so your start time can't reach you") {
-                            if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+            // The rest of the page steps back while a routine is picked.
+            Group {
+                if asksForTime || model.notificationsBlocked || water(in: tasks) != nil || model.data.trackedTask != nil {
+                    VStack(spacing: 12) {
+                        if let track = model.data.track, let task = model.data.trackedTask {
+                            TrackRow(task: task, track: track) { model.openTracking(among: tasks, from: $0) }.transition(.settle(reduceMotion))
                         }
-                        .transition(.settle(reduceMotion))
+                        if asksForTime {
+                            HintCard(title: "Set a start time", text: "Be told when your routine starts") { model.sheet = .startTime }.opensPage("startTime").transition(.settle(reduceMotion))
+                        } else if model.notificationsBlocked {
+                            HintCard(title: "Turn on notifications", text: "They are off, so your start time can't reach you") {
+                                if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                            }
+                            .transition(.settle(reduceMotion))
+                        }
+                        if let water = water(in: tasks) { WaterCard(bottleML: water.bottleML, goal: water.goal).transition(.settle(reduceMotion)) }
                     }
-                    if let water = water(in: tasks) { WaterCard(bottleML: water.bottleML, goal: water.goal).transition(.settle(reduceMotion)) }
+                    .transition(.settle(reduceMotion))
                 }
-                .transition(.settle(reduceMotion))
-            }
-            // Each routine has its own list. One takes the place of the other.
-            ZStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 28) {
-                    if !tasks.isEmpty { list(of: tasks, canMove: tasks.count > 1 || others.count > 1).arrives(3).transition(.settle(reduceMotion)) }
-                    if !others.isEmpty { OtherDays(tasks: others, isMoving: isMoving).transition(.settle(reduceMotion)) }
+                // Each routine has its own list. One takes the place of the other.
+                ZStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 28) {
+                        if !tasks.isEmpty { list(of: tasks, canMove: tasks.count > 1 || others.count > 1).arrives(3).transition(.settle(reduceMotion)) }
+                        if !others.isEmpty { OtherDays(tasks: others, isMoving: isMoving).transition(.settle(reduceMotion)) }
+                    }
+                    .id(routine.id)
+                    .transition(.swap(reduceMotion))
                 }
-                .id(routine.id)
-                .transition(.swap(reduceMotion))
+                if !model.hasSeveralRoutines, !tasks.isEmpty || !others.isEmpty { AddRoutineRow().arrives(4).transition(.settle(reduceMotion)) }
+                if !model.events.isEmpty { EventList().transition(.settle(reduceMotion)) }
+                if model.data.suggestsPresets { PresetSuggestions().transition(.settle(reduceMotion)) }
             }
-            if !model.hasSeveralRoutines, !tasks.isEmpty || !others.isEmpty { AddRoutineRow().arrives(4).transition(.settle(reduceMotion)) }
-            if !model.events.isEmpty { EventList().transition(.settle(reduceMotion)) }
-            if model.data.suggestsPresets { PresetSuggestions().transition(.settle(reduceMotion)) }
+            .opacity(isPicking ? 0.3 : 1)
+            .allowsHitTesting(!isPicking)
+            .accessibilityHidden(isPicking)
         }
         .padding(.bottom, 8)
-        .onChange(of: model.isRunning) { isMoving = false }
-        .onChange(of: routine.id) { isMoving = false }
+        .onChange(of: model.isRunning) { (isMoving, isPicking) = (false, false) }
+        .onChange(of: routine.id) {
+            isMoving = false
+            withAnimation(.move(0.45)) { isPicking = false }
+        }
+        .onChange(of: model.hasSeveralRoutines) { if !model.hasSeveralRoutines { isPicking = false } }
     }
 
     private func list(of tasks: [RoutineTask], canMove: Bool) -> some View {

@@ -126,8 +126,6 @@ import Testing
         model.leaveResult()
         #expect(model.run == nil)
         #expect(model.todaysRoutine.id == evening.id)
-        #expect(model.takeLight() == RoutineProfile.mainID, "the light sets off where it was")
-        #expect(model.takeLight() == nil)
         #expect(model.detail(of: model.todaysRoutines[0]) == "Done")
     }
 
