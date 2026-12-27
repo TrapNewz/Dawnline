@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.3.1
+
+- Fixed: when you moved a task in your routine and let go, it jumped back to its old place for a moment. It now glides to its new place, in every theme.
+- On a wallpaper, the task you move is solid while you hold it, and nothing dark opens up where it was.
+- The tab bar, the mark of the chosen tab and the bin follow your corner style, like cards and buttons do.
+
 ## 3.3.0
 
 - Living, a new theme: four wallpapers that move lie behind the app. A street after the rain, a lake under the moon, a bridge and a planet with rings. Every five minutes the next one spreads over the screen, and each tab has its own.
