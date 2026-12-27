@@ -53,8 +53,6 @@ final class AppModel {
     var openTask: OpenTask?
     /// The routine someone chose to look at, and when. Without one it is the routine that fits the time.
     private var shownRoutine: (id: UUID, since: Date)?
-    /// The routine that was just closed. The light on the line of the day starts from there.
-    @ObservationIgnored private var lightFrom: UUID?
     /// A question on the page that waits for an answer.
     var question: Question?
     /// The page that is open, or still on its way back into its button. What it came from stays until then.
@@ -206,6 +204,7 @@ final class AppModel {
         look = data.look(isDark: isDark)
         Appearance.shared.show(look, data.inkTone)
         Appearance.shared.move(data.motion)
+        Appearance.shared.lay(on: data.dock)
     }
 
     // MARK: Changes
@@ -222,7 +221,7 @@ final class AppModel {
         let news = fromReminders ? [] : copy.reminderChanges(since: data)
         let before = data
         data = copy
-        if (copy.look, copy.inkTone, copy.linesAtNight, copy.motion) != (before.look, before.inkTone, before.linesAtNight, before.motion) { showLook() }
+        if (copy.look, copy.inkTone, copy.linesAtNight, copy.motion, copy.dock) != (before.look, before.inkTone, before.linesAtNight, before.motion, before.dock) { showLook() }
         followSound()
         followIsland()
         save()
@@ -342,7 +341,7 @@ final class AppModel {
         return data.routineResult(of: routine.id, on: .now, calendar: calendar) != nil
     }
 
-    /// The small words under a routine on the line: when it starts, or how long it takes.
+    /// The small words under the name of a routine: when it starts, or how long it takes.
     func detail(of routine: DayRoutine) -> String {
         if isDone(routine) { return "Done" }
         let tasks = data.tasks(in: routine.id, on: .now, calendar: calendar)
@@ -356,12 +355,6 @@ final class AppModel {
         return data.routineAfter(todaysRoutine.id, at: .now, calendar: calendar).map { next in
             next.minutes.map { "\(next.name) is next, at \(timeText($0))." } ?? "\(next.name) is next."
         }
-    }
-
-    /// Where the light of the line should come from. Only once.
-    func takeLight() -> UUID? {
-        defer { lightFrom = nil }
-        return lightFrom
     }
 
     func removeRoutine(_ id: UUID) {
@@ -545,7 +538,6 @@ final class AppModel {
     func pauseRun() { step { $0.run?.pause(at: .now) } }
     func resumeRun() { step { $0.run?.resume(at: .now) } }
     func closeRun() {
-        lightFrom = run?.routine
         shownRoutine = nil
         change { $0.closeRun(at: .now, calendar: calendar) }
     }

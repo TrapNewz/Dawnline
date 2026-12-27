@@ -6,7 +6,7 @@ An iPhone app that walks you through your morning one task at a time, with a to-
 - **Routine:** each task has a set time. When you finish it, or the time is up, a cooldown runs and then the next task starts. Slide the tasks into the order you want. A tap opens one as a card, and you slide on to the next; each has its own cooldown. Pause any time; a reminder comes every 5 minutes until you go on.
 - **Track my time:** do a task while the clock runs, and your routine can use exactly the time it took. That also works while you create a new one. Or set any time you like, down to the second.
 - **Dynamic Island and Lock Screen:** the running task and its time stay in sight when you leave the app, with Done and Pause. On request also how many of today's tasks are left.
-- **Several routines a day:** the morning, the gym, the evening or anything else, each with its own tasks and start time. They lie on a line that a small sun travels along, and the one that fits the time is shown by itself.
+- **Several routines a day:** the morning, the gym, the evening or anything else, each with its own tasks and start time. The one that fits the time is shown by itself, and a button over Start brings out the others as cards.
 - **Profiles:** other routines for work days, weekends or holidays. Switch by hand, by weekday, or for one date.
 - **Water:** a routine task that counts bottles towards a daily goal.
 - **Ready-made routines:** ten to choose from in Settings. They are only suggested on the start screen if you switch that on.
@@ -23,6 +23,7 @@ An iPhone app that walks you through your morning one task at a time, with a to-
 - **Hands-free:** a shower ends by itself when the water stops, brushing your teeth when you put the toothbrush away. Dawnline hears it, on your iPhone only. Off until you switch it on for a task.
 - **You're up:** a notification as soon as you are out of bed, from your first steps, your alarm, waking up or your charger. Off until you set it up.
 - **Themes:** Original, whose sky follows the real sun, Horizon with a sun that crosses the sky, Lines, always dark, in which the time of a task rises as fine white or golden lines, and Living, with windows of glass over four moving wallpapers.
+- **Docks:** Liquid Glass, or one of three docks that blur what lies behind them, each with five ways to move.
 - **App icons:** the sun behind a line of frosted glass, and twenty-one others to choose from.
 - **Corners:** six styles for every card, row and button, from smooth like the iPhone to cut.
 - **Animations:** Original, soft and calm, Expressive with springs, changing shapes and waves, or Snappy. Each goes with every theme.

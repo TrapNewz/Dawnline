@@ -28,6 +28,8 @@ struct BottomBar: View {
     private var isInk: Bool { Appearance.shared.isInk }
     /// The theme with wallpapers has a comet of its own, which needs none of this.
     private var isLiving: Bool { Appearance.shared.isLiving }
+    /// The docks without glass have movements of their own, too.
+    private var hasGlass: Bool { Appearance.shared.dock.isGlass }
     private var stage: Stage { model.data.journey.stage }
     private var crystal: Crystal { model.data.journey.flying }
 
@@ -37,15 +39,19 @@ struct BottomBar: View {
     }
 
     var body: some View {
-        TimelineView(.animation(paused: !isMoving)) { time in
-            bar(flight.jump(at: time.date, stage: stage, crystal: crystal, tab: model.page.rawValue, places: places))
+        Group {
+            if hasGlass {
+                TimelineView(.animation(paused: !isMoving)) { time in
+                    bar(flight.jump(at: time.date, stage: stage, crystal: crystal, tab: model.page.rawValue, places: places))
+                }
+            } else { DockBar() }
         }
-        .overlay(alignment: .topLeading) { gainBubble }
+        .overlay(alignment: hasGlass ? .topLeading : .top) { gainBubble }
         .padding(.horizontal, Self.margin)
         .padding(.bottom, 6)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .onChange(of: model.page) { _, page in
-            guard !isCalm, !isInk, !isLiving else { return }
+            guard hasGlass, !isCalm, !isInk, !isLiving else { return }
             flight.go(to: page.rawValue)
             move()
         }
@@ -67,7 +73,7 @@ struct BottomBar: View {
             guard !isCalm, stage >= .brightComet else { return }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(9))
-                guard !Task.isCancelled, !isMoving, !isInk, !isLiving else { continue }
+                guard !Task.isCancelled, hasGlass, !isMoving, !isInk, !isLiving else { continue }
                 flight.shine()
                 move()
             }
@@ -80,7 +86,7 @@ struct BottomBar: View {
             if isLevel { AccessibilityNotification.Announcement("You reached level \(level)").post() }
         }
         .onChange(of: stage) {
-            guard !isCalm, !isInk, !isLiving else { return }
+            guard hasGlass, !isCalm, !isInk, !isLiving else { return }
             flight.celebrate()
             move()
         }
@@ -126,17 +132,8 @@ struct BottomBar: View {
         }
     }
 
-    /// What the plus adds on this page.
-    private var adds: (sheet: AppModel.Sheet, label: LocalizedStringKey) {
-        switch model.page {
-        case .todo: (.newTodo(folder: nil), "Add a to-do")
-        case .quick: (.newQuick(name: nil), "Add a quick task")
-        case .routine, .journey: (.newTask, "Add a task")
-        }
-    }
-
     private var plus: some View {
-        let adds = adds
+        let adds = model.adds
         return Button { model.sheet = adds.sheet } label: {
             Image(systemName: "plus")
                 .font(.system(size: isInk ? 26 : 24, weight: isInk ? .regular : .semibold))
@@ -217,7 +214,7 @@ struct BottomBar: View {
                                                                          removal: .opacity.combined(with: .offset(y: -18))))
                 }
             }
-            .offset(x: places.tabs[AppModel.Page.journey.rawValue], y: -26)
+            .offset(x: hasGlass ? places.tabs[AppModel.Page.journey.rawValue] : 50, y: -26)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .task(id: gain) {

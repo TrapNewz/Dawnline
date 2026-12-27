@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.5.0
+
+- Docks: choose what your tabs lie on, under Settings > Dock. Liquid Glass stays as it is, and there are three docks without glass. Switcher has small symbols and a mark that goes from one to the next, Icons has coloured ones that grow under your finger, and in Names the open tab is wide and says what it is.
+- Five ways for a dock to move: Slide, Stretch, Bounce, Pop, and Comet, where a small one flies to the next tab.
+- Blur and See-through say how soft the page behind a dock is, and how much of it comes through. The picture at the top of the page follows your finger.
+- The plus is part of a dock. You can also slide along it and let go on the tab you want. While a quick task runs, its tab lies on a quiet ground.
+- The setting for the glass is on the same page now. With a dock that has no glass it is locked, and the round buttons go with the dock.
+
+## 3.4.0
+
+- A new way to several routines: right over Start you see the one that is shown, with its time. Switch brings out all of them as cards, with a tick on those that are done, and one tap shows another one. The line with the small sun is gone.
+- The pencil on the chosen card opens the routine, to change its name, icon, time and tasks.
+- A new routine begins with a card: Wind down, Gym morning, Work day and more, a copy of one of yours, or an empty one. Then one page shows everything, and Create routine is right there.
+
 ## 3.3.1
 
 - Fixed: when you moved a task in your routine and let go, it jumped back to its old place for a moment. It now glides to its new place, in every theme.

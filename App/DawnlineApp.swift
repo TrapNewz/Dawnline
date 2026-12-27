@@ -58,6 +58,7 @@ struct RootView: View {
         .environment(\.pageSpace, pageSpace)
         .environment(\.corners, model.data.corners)
         .environment(\.glassTone, GlassTone(model.data.glass))
+        .environment(\.dockGround, model.data.dockGround)
         .sheet(item: sheet(growing: false)) { page($0) }
         .fullScreenCover(item: sheet(growing: true)) { page($0) }
         .task(id: scenePhase) {
@@ -126,6 +127,7 @@ struct RootView: View {
         .environment(\.pageSpace, nil)
         .environment(\.corners, model.data.corners)
         .environment(\.glassTone, GlassTone(model.data.glass))
+        .environment(\.dockGround, model.data.dockGround)
         .growsOutOf(sheet.id, in: reduceMotion || !sheet.hasOrigin ? nil : pageSpace)
     }
 
@@ -178,8 +180,8 @@ struct RootView: View {
                 // The page fades out behind the bar, so that no half letters stick out beside it. A running routine has none there.
                 if !Appearance.shared.isLiving, !(isDawn || model.usesInk(typeSize)) || model.page != .routine || !model.isRunning {
                     // In Ink no glass hides what is behind the symbols, so the page ends above them.
-                    let ground = barGround(isDawn: isDawn), isInk = Appearance.shared.isInk
-                    LinearGradient(stops: [.init(color: ground.opacity(0), location: 0), .init(color: ground.opacity(isInk ? 1 : 0.9), location: isInk ? 0.24 : 0.5), .init(color: ground, location: 1)], startPoint: .top, endPoint: .bottom)
+                    let ground = barGround(isDawn: isDawn), isInk = Appearance.shared.isInk, hasGlass = Appearance.shared.dock.isGlass
+                    LinearGradient(stops: [.init(color: ground.opacity(0), location: 0), .init(color: ground.opacity(isInk ? 1 : hasGlass ? 0.9 : 0.35), location: isInk ? 0.24 : 0.5), .init(color: ground.opacity(hasGlass || isInk ? 1 : 0.8), location: 1)], startPoint: .top, endPoint: .bottom)
                         .padding(.top, isInk ? -40 : -26)
                         .ignoresSafeArea(edges: .bottom)
                         .allowsHitTesting(false)

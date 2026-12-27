@@ -168,8 +168,9 @@ struct TaskEditor: View {
 
 extension View {
     /// The shared frame of an editor: soft colour at the top, Cancel and Save in the bar.
-    func editorPage(title: LocalizedStringKey, top: Color, canSave: Bool, save: @escaping () -> Void) -> some View {
-        modifier(EditorPage(title: title, top: top, canSave: canSave, save: save))
+    /// `closes` is off for a page that has a way back instead, and without `save` it has no tick.
+    func editorPage(title: LocalizedStringKey, top: Color, canSave: Bool = true, closes: Bool = true, save: (() -> Void)? = nil) -> some View {
+        modifier(EditorPage(title: title, top: top, canSave: canSave, closes: closes, save: save))
     }
 }
 
@@ -178,7 +179,8 @@ private struct EditorPage: ViewModifier {
     let title: LocalizedStringKey
     let top: Color
     let canSave: Bool
-    let save: () -> Void
+    let closes: Bool
+    let save: (() -> Void)?
 
     func body(content: Content) -> some View {
         content
@@ -192,12 +194,14 @@ private struct EditorPage: ViewModifier {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark") { dismiss() }.tint(Palette.ink) }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(action: save) { Label("Save", systemImage: "checkmark").foregroundStyle(canSave ? Palette.onInk : Palette.quietInk) }
-                        .tint(Palette.ink)
-                        .disabled(!canSave)
-                        .accessibilityIdentifier("save")
+                if closes { ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark") { dismiss() }.tint(Palette.ink) } }
+                if let save {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(action: save) { Label("Save", systemImage: "checkmark").foregroundStyle(canSave ? Palette.onInk : Palette.quietInk) }
+                            .tint(Palette.ink)
+                            .disabled(!canSave)
+                            .accessibilityIdentifier("save")
+                    }
                 }
             }
     }
