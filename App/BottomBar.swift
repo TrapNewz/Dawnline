@@ -178,7 +178,7 @@ struct BottomBar: View {
             .hopsWhenChosen(on)
             .offset(y: jump.lift(of: page.rawValue))
             .frame(maxWidth: 70, minHeight: 52, maxHeight: 52)
-            .background { if isCalm, !isInk, !isLiving { Capsule().fill(stage.tabFill(crystal)).opacity(on ? 1 : 0) } }
+            .background { if isCalm, !isInk, !isLiving { CornerShape(corners.tabMark).fill(stage.tabFill(crystal)).opacity(on ? 1 : 0) } }
             .contentShape(.rect)
         }
         .buttonStyle(.press(0.94))
@@ -240,9 +240,10 @@ private struct PlusGround: View {
 
 /// Glass behind the tabs. In Ink they stand on the page itself.
 private struct BarGround: ViewModifier {
+    @Environment(\.corners) private var corners
     let isInk: Bool
 
-    func body(content: Content) -> some View { if isInk { content } else { content.onGlass(in: .capsule) } }
+    func body(content: Content) -> some View { if isInk { content } else { content.onGlass(in: CornerShape(corners.tabBar)) } }
 }
 
 /// The dot under the chosen tab in Ink. It hops from one to the next, and gives a little where it lands.
@@ -331,6 +332,7 @@ extension Stage {
 /// Behind the chosen tab. It closes into the comet, and opens where the comet lands.
 private struct TabHighlight: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.corners) private var corners
     let jump: CometJump
 
     /// There once for each ground. When the ground below the bar changes, one fades into the other.
@@ -345,9 +347,10 @@ private struct TabHighlight: View {
     private var pill: some View {
         let shown = jump.highlight, stage = jump.stage
         return GeometryReader { geo in
-            Capsule()
+            let shape = CornerShape(corners.tabMark)
+            shape
                 .fill(fill)
-                .overlay { shine.clipShape(.capsule) }
+                .overlay { shine.clipShape(shape) }
                 .shadow(color: Color(stage == .dawnCrystal ? jump.crystal.glow : stage.glow).opacity(shown.glow > 0 ? shown.light : 0), radius: shown.glow / 2)
                 .frame(width: max(1, shown.width), height: max(1, shown.height))
                 .opacity(shown.opacity)
@@ -394,6 +397,7 @@ private struct BarCanvas: View {
 
 /// The light of dawn, rolling over the bar and the plus.
 private struct DawnWave: View {
+    @Environment(\.corners) private var corners
     let bands: [CometJump.Band]
     let tabs: CGFloat
     let lifts: (bar: Double, plus: Double)
@@ -402,8 +406,8 @@ private struct DawnWave: View {
         Canvas { context, size in
             guard !bands.isEmpty else { return }
             let middle = size.height / 2, bar = middle + CGFloat(lifts.bar), plus = middle + CGFloat(lifts.plus)
-            var shape = Path(roundedRect: CGRect(x: 0, y: bar - 30, width: tabs, height: 60), cornerRadius: 30)
-            shape.addRoundedRect(in: CGRect(x: size.width - 62, y: plus - 31, width: 62, height: 62), cornerSize: CGSize(width: 22, height: 22), style: .continuous)
+            var shape = CornerShape(corners.tabBar).path(in: CGRect(x: 0, y: bar - 30, width: tabs, height: 60))
+            shape.addPath(CornerShape(corners.square(62)).path(in: CGRect(x: size.width - 62, y: plus - 31, width: 62, height: 62)))
             for band in bands {
                 let stops = band.colours.map { Gradient.Stop(color: Color($0.colour).opacity($0.opacity), location: $0.place) }
                 context.fill(shape, with: .linearGradient(Gradient(stops: stops), startPoint: CGPoint(x: band.from, y: 0), endPoint: CGPoint(x: band.to, y: 0)))

@@ -79,8 +79,8 @@ struct Rows<Content: View>: View {
 extension View {
     /// One row of `Rows`, or a card that stands alone. `line` is where the line below it begins, when all of them lie on one card.
     /// `isInside` is for a row on a card that holds more. It can't be told from that card until it is lifted off.
-    func tile(_ index: Int = 0, of count: Int = 1, isDone: Bool = false, isInside: Bool = false, isLifted: Bool = false, fill: Color = Palette.tile, line: CGFloat = 18) -> some View {
-        modifier(Tile(index: index, count: count, isDone: isDone, isInside: isInside, isLifted: isLifted, fill: fill, line: line))
+    func tile(_ index: Int = 0, of count: Int = 1, isDone: Bool = false, isInside: Bool = false, isLifted: Bool = false, isRaised: Bool = false, fill: Color = Palette.tile, line: CGFloat = 18) -> some View {
+        modifier(Tile(index: index, count: count, isDone: isDone, isInside: isInside, isLifted: isLifted, isRaised: isRaised, fill: fill, line: line))
     }
 
     /// One card for all that belongs together, whatever the chosen corners do with single rows.
@@ -102,6 +102,8 @@ private struct Tile: ViewModifier {
     let isDone: Bool
     let isInside: Bool
     let isLifted: Bool
+    /// It lies above others. On a wallpaper it is solid then, or what it passes would shine through.
+    let isRaised: Bool
     let fill: Color
     let line: CGFloat
 
@@ -116,7 +118,11 @@ private struct Tile: ViewModifier {
                 if ground != .wallpaper { shape.fill(Palette.card(isInside && isLifted ? Palette.quiet : fill, on: ground)) }
                 else if isLifted { shape.fill(Palette.sheet) }
                 // Glass on glass would be darker than the rest.
-                else if !isInside, !(liesInRows && corners.joinsRows) { WindowGlass(shape: shape, hasRim: count == 1 || !corners.joinsRows) }
+                else if !isInside {
+                    if !(liesInRows && corners.joinsRows) { WindowGlass(shape: shape, hasRim: count == 1 || !corners.joinsRows) }
+                    // As dark as the glass looks, or it would change its colour when it is let go.
+                    shape.fill(Color(hex: 0x231D2D)).overlay { shape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1) }.opacity(isRaised ? 1 : 0)
+                }
             }
             // The lines of that look have cards that are barely lighter than the page, so each has a rim.
             .overlay { if isInk, !corners.joinsRows, !isInside { CornerShape(isAlone ? corners.card() : corners.card(index, of: count)).strokeBorder(Palette.hairline, lineWidth: 1).allowsHitTesting(false).accessibilityHidden(true) } }

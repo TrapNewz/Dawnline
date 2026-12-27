@@ -229,6 +229,7 @@ struct NeonSign: View {
 
 /// The mark behind the chosen tab in this theme. It turns into a small comet, jumps to the next tab and opens up there.
 struct NeonTabMark: View {
+    @Environment(\.corners) private var corners
     let tabs: [Double]
     let tab: Int
     let width: Double
@@ -244,7 +245,7 @@ struct NeonTabMark: View {
                 let open = gone >= TabHop.lands ? Self.opening(gone - TabHop.lands) : max(0, 1 - gone / 0.1)
                 // The colour fills the whole bar and glides. What can be seen of it is worked out picture by picture, or it would slide over from the old tab.
                 Rectangle().fill(Palette.tick).mask {
-                    RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    CornerShape(corners.tabMark)
                         .frame(width: max(0, width * open), height: max(0, Double(geo.size.height) * min(1, open)))
                         .position(x: gone >= TabHop.lands ? end : start, y: middle)
                         .transaction { $0.animation = nil }

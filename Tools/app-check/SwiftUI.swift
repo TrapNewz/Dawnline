@@ -25,7 +25,7 @@ public struct LocalizedStringKey: ExpressibleByStringInterpolation, Equatable { 
 public struct Angle { public static func degrees(_ d: Double) -> Angle { fatalError() }; public static func radians(_ d: Double) -> Angle { fatalError() } }
 public struct UnitPoint: Sendable { public init(x: CGFloat, y: CGFloat) {}; public static let top = Self(x: 0, y: 0), bottom = top, leading = top, trailing = top, center = top }
 public enum ColorScheme { case light, dark }
-public struct Alignment { public static let top = Self(), bottom = Self(), leading = Self(), trailing = Self(), center = Self(), topLeading = Self(), bottomTrailing = Self(), bottomLeading = Self() }
+public struct Alignment { public static let top = Self(), bottom = Self(), leading = Self(), trailing = Self(), center = Self(), topLeading = Self(), topTrailing = Self(), bottomTrailing = Self(), bottomLeading = Self() }
 public enum HorizontalAlignment { case leading, center, trailing }
 public enum VerticalAlignment { case top, center, bottom, firstTextBaseline }
 public struct Edge { public struct Set: OptionSet { public let rawValue: Int; public init(rawValue: Int) { self.rawValue = rawValue }; public static let horizontal = Self(rawValue: 1), vertical = Self(rawValue: 2), top = Self(rawValue: 4), bottom = Self(rawValue: 8), leading = Self(rawValue: 16), trailing = Self(rawValue: 32), all = Self(rawValue: 63) } }
@@ -33,8 +33,11 @@ public struct Animation: Sendable {
     public static let smooth = Self(); public static func smooth(duration: Double = 0.5, extraBounce: Double = 0) -> Self { Self() }
     public static func spring(duration: Double = 0.5, bounce: Double = 0) -> Self { Self() }; public static func easeInOut(duration: Double) -> Self { Self() }; public static func snappy(duration: Double) -> Self { Self() }
 }
-public struct Transaction { public var animation: Animation? }
+public struct Transaction { public var animation: Animation? ; public init() {} ; public var disablesAnimations = false }
+@discardableResult public func withTransaction<R>(_ t: Transaction, _ body: () throws -> R) rethrows -> R { try body() }
 @discardableResult public func withAnimation<R>(_ a: Animation? = nil, _ body: () throws -> R) rethrows -> R { try body() }
+public struct AnimationCompletionCriteria { public static let removed = Self(), logicallyComplete = Self() }
+@discardableResult public func withAnimation<R>(_ a: Animation? = nil, completionCriteria: AnimationCompletionCriteria = .logicallyComplete, _ body: () throws -> R, completion: @escaping () -> Void) rethrows -> R { try body() }
 public struct SensoryFeedback { public static let success = Self(), selection = Self(), warning = Self() }
 public struct AnyTransition {
     public static let opacity = Self(), identity = Self(); public static func scale(scale: CGFloat, anchor: UnitPoint = .center) -> Self { Self() }; public static func offset(x: CGFloat = 0, y: CGFloat = 0) -> Self { Self() }
@@ -116,7 +119,7 @@ public struct GeometryReader<C: View>: View { public init(@ViewBuilder content: 
 public struct Form<C: View>: View { public init(@ViewBuilder content: () -> C) {}; public var body: Never { fatalError() } }
 public struct Section<H: View, C: View>: View { public init(@ViewBuilder content: () -> C, @ViewBuilder header: () -> H) {}; public var body: Never { fatalError() } }
 extension Section where H == EmptyView { public init(@ViewBuilder content: () -> C) {} }
-public struct NavigationStack<C: View>: View { public init(@ViewBuilder root: () -> C) {}; public var body: Never { fatalError() } }
+public struct NavigationStack<C: View>: View { public init(@ViewBuilder root: () -> C) {}; public init<P>(path: Binding<P>, @ViewBuilder root: () -> C) where P: MutableCollection & RandomAccessCollection & RangeReplaceableCollection, P.Element: Hashable {}; public var body: Never { fatalError() } }
 public protocol ToolbarContent {}
 public struct ToolbarItem<C: View>: ToolbarContent { public enum P { case confirmationAction }; public init(placement: P, @ViewBuilder content: () -> C) {} }
 @resultBuilder public enum ToolbarContentBuilder { public static func buildBlock<C: ToolbarContent>(_ c: C) -> C { c } }
@@ -203,6 +206,7 @@ extension Button where L == Text {
 }
 extension Button where L == Label<Text, Image> {
     public init(_ k: LocalizedStringKey, systemImage: String, action: @escaping @MainActor () -> Void) {}
+    @_disfavoredOverload public init<S: StringProtocol>(_ s: S, systemImage: String, action: @escaping @MainActor () -> Void) {}
     public init(_ k: LocalizedStringKey, systemImage: String, role: ButtonRole?, action: @escaping @MainActor () -> Void) {}
 }
 extension Label where T == Text, I == Image { public init(_ k: LocalizedStringKey, systemImage: String) {}; @_disfavoredOverload public init<S: StringProtocol>(_ s: S, systemImage: String) {} }
@@ -313,6 +317,7 @@ extension View {
     public func sheet<C: View>(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping () -> C) -> some View { AnyV() }
     public func sheet<I: Identifiable, C: View>(item: Binding<I?>, onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping (I) -> C) -> some View { AnyV() }
     public func fullScreenCover<I: Identifiable, C: View>(item: Binding<I?>, onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping (I) -> C) -> some View { AnyV() }
+    public func navigationDestination<D: Hashable, C: View>(for data: D.Type, @ViewBuilder destination: @escaping (D) -> C) -> some View { AnyV() }
     public func navigationDestination<I: Hashable, C: View>(item: Binding<I?>, @ViewBuilder destination: @escaping (I) -> C) -> some View { AnyV() }
     public func navigationTransition(_ s: NavigationTransitionStyle) -> some View { AnyV() }
     public func matchedTransitionSource<ID: Hashable>(id: ID, in n: Namespace.ID, configuration: (SourceConfiguration) -> SourceConfiguration) -> some View { AnyV() }

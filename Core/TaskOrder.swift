@@ -60,6 +60,13 @@ public struct Sliding: Equatable, Sendable {
         return Double(place(of: index) - index) * (heights[from] + gap)
     }
 
+    /// How far a row is from where it was, once the one that is slid has settled in its new place. There it stands exactly where the new order puts it.
+    public func landing(of index: Int) -> Double {
+        guard index == from else { return offset(of: index) }
+        let target = target, crossed = target > from ? heights[(from + 1)...target] : heights[target..<from]
+        return crossed.reduce(0) { $0 + $1 + gap } * (target < from ? -1 : 1)
+    }
+
     /// The rows in their new order.
     public func order<Row>(of rows: [Row]) -> [Row] {
         var rows = rows

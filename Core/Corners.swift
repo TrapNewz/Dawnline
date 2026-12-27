@@ -79,6 +79,11 @@ public enum CornerStyle: String, Codable, CaseIterable, Sendable {
     /// The same, but never a circle: for what has to look like a box, such as the ticks of a list.
     public func box(_ side: Double) -> Corners { self == .round ? Corners(all: side * 0.32, bend: bend) : square(side) }
 
+    /// The bar with the tabs, and the mark of the chosen one, which lies that far inside of it.
+    public static let tabBarHeight = 60.0, tabMarkInset = 4.0
+    public var tabBar: Corners { button(height: Self.tabBarHeight) }
+    public var tabMark: Corners { tabBar.inside(Self.tabMarkInset) }
+
     /// Only the ends of a group are wide.
     private func ends(_ wide: Double, _ narrow: Double, _ index: Int, _ count: Int) -> Corners {
         let top = index == 0 ? wide : narrow, bottom = index == count - 1 ? wide : narrow
@@ -132,6 +137,12 @@ public struct Corners: Equatable, Sendable {
         // A cut corner that is moved out by the same distance on all three sides grows less than a round one.
         let more = bend == .cut ? distance * 0.586 : distance
         return Corners(topLeading: topLeading + more, topTrailing: topTrailing + more, bottomTrailing: bottomTrailing + more, bottomLeading: bottomLeading + more, bend: bend)
+    }
+
+    /// The corners of a shape that lies that far inside of this one, equally far from it on every side.
+    public func inside(_ distance: Double) -> Corners {
+        let less = bend == .cut ? distance * 0.586 : distance
+        return Corners(topLeading: max(0, topLeading - less), topTrailing: max(0, topTrailing - less), bottomTrailing: max(0, bottomTrailing - less), bottomLeading: max(0, bottomLeading - less), bend: bend)
     }
 
     /// How round a shape behind this one has to be, so that it shows at no corner. A cut takes more away than a bend that reaches as far.
