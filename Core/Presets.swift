@@ -17,28 +17,6 @@ public struct RoutinePreset: Identifiable, Hashable, Sendable {
 
     public var minutes: Int { steps.reduce(0) { $0 + $1.minutes } }
 
-    /// When most people do it, in minutes after midnight. Only offered, never set.
-    public var usualTimes: [Int] {
-        switch id {
-        case "evening": [21 * 60, 22 * 60]
-        case "gym": [6 * 60, 17 * 60 + 30]
-        case "work", "school", "quick": [6 * 60 + 30, 7 * 60]
-        case "study": [16 * 60, 19 * 60]
-        case "home": [10 * 60, 18 * 60]
-        case "weekend": [9 * 60, 10 * 60]
-        default: Self.anyTimes
-        }
-    }
-
-    /// One for the morning and one for the evening, for a routine of which nothing is known.
-    public static let anyTimes = [7 * 60, 21 * 60]
-
-    /// Most people have a morning routine already. So the others come first when another one is made.
-    public static let forAnother: [RoutinePreset] = {
-        let first = ["evening", "gym", "work", "study", "home", "weekend"]
-        return first.compactMap { id in all.first { $0.id == id } } + all.filter { !first.contains($0.id) }
-    }()
-
     /// New tasks each time, so a preset can be added more than once.
     public func makeTasks() -> [RoutineTask] {
         steps.map { step in

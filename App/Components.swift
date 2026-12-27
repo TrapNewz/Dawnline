@@ -460,25 +460,10 @@ struct EditorHeader: View {
     let tint: Tint
     let prompt: LocalizedStringKey
     @Binding var name: String
-    /// With this the sign has a pencil, and a tap on it brings out the icons.
-    var pickIcon: (() -> Void)?
 
     var body: some View {
         VStack(spacing: 10) {
-            if let pickIcon {
-                Button(action: pickIcon) {
-                    Badge(symbol: symbol, size: 108, scalloped: true, fill: tint.fill, ink: tint.ink)
-                        .overlay(alignment: .bottomTrailing) {
-                            Image(systemName: "pencil").font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.onInk).frame(width: 32, height: 32)
-                                .background(Palette.ink, in: .circle).overlay { Circle().stroke(Palette.page, lineWidth: 3) }
-                        }
-                }
-                .buttonStyle(.press(0.94))
-                .accessibilityLabel("Choose an icon")
-                .accessibilityIdentifier("chooseIcon")
-            } else {
-                Badge(symbol: symbol, size: 108, scalloped: true, fill: tint.fill, ink: tint.ink)
-            }
+            Badge(symbol: symbol, size: 108, scalloped: true, fill: tint.fill, ink: tint.ink)
             TextField(prompt, text: $name, axis: .vertical)
                 .font(.title.weight(.semibold))
                 .foregroundStyle(Palette.ink)
