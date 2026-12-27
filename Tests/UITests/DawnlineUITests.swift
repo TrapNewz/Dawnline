@@ -756,6 +756,26 @@ final class DawnlineUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
     }
 
+    /// Slides one task up past all others and another one down, and lets each settle.
+    private func filmsTheOrder(_ flags: String...) {
+        for look in flags {
+            launch(look.split(separator: " ").map(String.init) + ["-motion"])
+            XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 10))
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            app.buttons["editTasks"].tap()
+            Thread.sleep(forTimeInterval: 1)
+            for (name, place) in [("Breakfast", "Stretch"), ("Drink water", "Get dressed")] {
+                grip(name).press(forDuration: 0.4, thenDragTo: grip(place), withVelocity: 160, thenHoldForDuration: 0.4)
+                Thread.sleep(forTimeInterval: 1.4)
+            }
+        }
+    }
+
+    func testMotionOfTheOrderOnWallpapers() { filmsTheOrder("-living -moves expressive -corners round", "-living") }
+
+    func testMotionOfTheOrderInOtherThemes() { filmsTheOrder("-dark -moves expressive -corners round", "-ink -dark -moves expressive -corners round", "-light") }
+
     func testMotionOfTheOrder() {
         launch("-motion")
         XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 10))
