@@ -13,8 +13,11 @@ struct DawnlineApp: App {
         Notifications.addButtons()
         IslandPress.handle = { await AppModel.shared.press($0, on: $1) }
         if TestSupport.hasIsland { (AppModel.shared.island, AppModel.shared.rings) = (IslandKeeper(), RingKeeper()) }
-        // Ready before the first editor opens.
-        Task.detached(priority: .utility) { IconCatalog.prepare() }
+        // Ready before the first editor opens, but not while iOS still loads parts of the app.
+        Task.detached(priority: .utility) {
+            try? await Task.sleep(for: .seconds(1.5))
+            IconCatalog.prepare()
+        }
     }
 
     var body: some Scene {

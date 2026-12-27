@@ -1139,7 +1139,8 @@ final class DawnlineUITests: XCTestCase {
         return app.buttons[tab].firstMatch.isSelected
     }
 
-    /// No tap may get lost, and the app may never stand still. A Mac that stands still itself is told apart by a clock of its own.
+    /// No tap may get lost, and the app may never stand still. A Mac that stands still itself is told apart by a clock of its own,
+    /// and a test tool that only takes its time by the meter inside of the app: it notes every second the app did not answer.
     func testManyTapsOnADock() {
         for style in Self.docks {
             launch("-todo", "-sorted", "-timers", "-stalls", "-dock", style)
@@ -1147,13 +1148,14 @@ final class DawnlineUITests: XCTestCase {
             let clock = MacClock()
             for round in 0..<8 {
                 for tab in ["Journey", "Routine", "To-do"] {
-                    let start = Date.now
+                    let before = app.staticTexts["stalls"].firstMatch.label, start = Date.now
                     _ = clock.worst()
                     app.buttons[tab].firstMatch.tap()
                     XCTAssertTrue(opens(tab), "\(tab) in \(style), round \(round)")
                     let took = Date.now.timeIntervalSince(start), late = clock.worst()
                     if took > 3 { print("SLOW TAP \(style) \(tab) round \(round): \(took) s, the Mac was late by \(late) s") }
-                    XCTAssertFalse(took > 6 && late < 1, "the app stood still for \(took) s, and the Mac did not: \(app.staticTexts["stalls"].firstMatch.label)")
+                    let stalls = took > 6 ? app.staticTexts["stalls"].firstMatch.label : before
+                    XCTAssertFalse(took > 6 && late < 1 && stalls != before, "the app stood still for \(took) s, and the Mac did not: \(stalls)")
                 }
             }
             clock.stop()
