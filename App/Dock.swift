@@ -53,6 +53,8 @@ private final class BlurView: UIVisualEffectView {
         isActive = now
         guard new != strength || isBack else { return }
         strength = new
+        // While a slider is moved it only goes on from where it is.
+        if !isBack, new > 0, let animator { return animator.fractionComplete = CGFloat(new) }
         end()
         effect = nil
         guard new > 0 else { return }
@@ -83,6 +85,7 @@ private final class BlurView: UIVisualEffectView {
 struct DockBacking<S: Shape>: View {
     @Environment(\.dockGround) private var ground
     @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceTransparency) private var isSolid
     let shape: S
     /// Off for a picture with nothing behind it.
     var blurs = true
@@ -90,8 +93,8 @@ struct DockBacking<S: Shape>: View {
     var body: some View {
         let isInk = Appearance.shared.isInk
         ZStack {
-            if !isInk, blurs { BackdropBlur(strength: ground.strength, isActive: phase == .active) { shape.path(in: $0) } }
-            shape.fill(Palette.dock).opacity(isInk ? 1 : ground.tint)
+            if !isInk, !isSolid, blurs { BackdropBlur(strength: ground.strength, isActive: phase == .active) { shape.path(in: $0) } }
+            shape.fill(Palette.dock).opacity(isInk || isSolid ? 1 : ground.tint)
             shape.stroke(isInk ? Palette.ink.opacity(0.3) : Palette.ink.opacity(0.13), lineWidth: 1)
         }
         .allowsHitTesting(false)
@@ -311,6 +314,8 @@ struct DockBar: View {
     @State private var press = 0.0
     @State private var finger: Double?
     @GestureState private var isTouched = false
+    /// When a finger last slid along the dock. A button lets go a little beside itself too, and must not count then.
+    @State private var slid = Date.distantPast
 
     var body: some View {
         let next = model.quick.first { !model.quickDone.contains($0.id) }
@@ -339,9 +344,10 @@ struct DockBar: View {
         ZStack(alignment: .topLeading) {
             ForEach(AppModel.Page.allCases, id: \.self) { page in
                 let place = page.rawValue, on = model.page == page
-                Button { go(to: page) } label: { Color.clear.frame(width: layout.widths[place] + 3, height: 66).contentShape(.rect) }
+                Button { if abs(slid.timeIntervalSinceNow) > 0.3 { go(to: page) } } label: { Color.clear.frame(width: layout.widths[place] + 3, height: 66).contentShape(.rect) }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(titles[place])
+                    .accessibilityLabel(NameRuler.titles[place])
+                    .accessibilityValue(titles[place] == NameRuler.titles[place] ? "" : titles[place])
                     .accessibilityAddTraits(on ? .isSelected : [])
                     .sensoryFeedback(.selection, trigger: on)
                     .offset(x: layout.lefts[place] - 1.5)
@@ -377,11 +383,15 @@ struct DockBar: View {
             .onChanged { value in
                 guard Double(value.startLocation.x) < layout.line else { return }
                 finger = Double(value.location.x)
+                if abs(value.translation.width) > 14 { slid = .now }
                 if press == 0, isIcons { withAnimation(reduceMotion ? nil : .move(0.2)) { press = 1 } }
             }
             .onEnded { value in
                 // A tap is for the button below it.
-                if abs(value.translation.width) > 14, Double(value.startLocation.x) < layout.line, let page = AppModel.Page(rawValue: layout.tab(at: Double(value.location.x))) { go(to: page) }
+                if abs(value.translation.width) > 14, Double(value.startLocation.x) < layout.line, let page = AppModel.Page(rawValue: layout.tab(at: Double(value.location.x))) {
+                    slid = .now
+                    go(to: page)
+                }
                 letGo()
             }
     }

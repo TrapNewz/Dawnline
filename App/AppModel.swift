@@ -324,16 +324,23 @@ final class AppModel {
     var todaysRoutine: DayRoutine {
         // Another one can fit the time a minute later.
         _ = minute
-        return todaysRoutines.first { $0.id == shownRoutine?.id } ?? data.routineForNow(at: .now, calendar: calendar)
+        return todaysRoutines.first { $0.id == shownRoutine?.id } ?? data.shownRoutine(at: .now, calendar: calendar)
     }
     var hasSeveralRoutines: Bool { data.hasSeveralRoutines(in: todaysProfile.id) }
 
     func show(_ routine: UUID, after delay: Double = 0) {
-        guard todaysRoutine.id != routine else { return shownRoutine = (routine, .now) }
+        // A look at one that is done ends by itself. Any other pick stays until the time of the next one comes.
+        let stays = data.switching == .off || !todaysRoutines.contains { $0.id == routine && isDone($0) }
         withAnimation(.move(0.45).delay(delay)) {
-            openTask = nil
-            shownRoutine = (routine, .now)
+            if todaysRoutine.id != routine { openTask = nil }
+            shownRoutine = stays ? nil : (routine, .now)
+            if stays { change { $0.pick(routine, at: .now, calendar: calendar) } }
         }
+    }
+
+    func setSwitching(_ new: RoutineSwitching) {
+        shownRoutine = nil
+        change { $0.setSwitching(new, at: .now, calendar: calendar) }
     }
 
     func isDone(_ routine: DayRoutine) -> Bool {
@@ -410,7 +417,11 @@ final class AppModel {
             return
         }
         guard data.startsOnOpening(at: .now, calendar: calendar) else { return }
-        withAnimation(.move()) { startRoutineForNow() }
+        // The one whose time it is, whatever was picked to look at.
+        withAnimation(.move()) {
+            shownRoutine = (data.routineForNow(at: .now, calendar: calendar).id, .now)
+            startRoutine()
+        }
     }
 
     /// The app is no longer on the screen.
@@ -494,7 +505,7 @@ final class AppModel {
 
     /// The one that fits the time, for a shortcut that starts it.
     func startRoutineForNow() {
-        if run?.isOver ?? true { shownRoutine = nil }
+        if run?.isOver ?? true { shownRoutine = data.switching == .off ? nil : (data.routineForNow(at: .now, calendar: calendar).id, .now) }
         startRoutine()
     }
 
@@ -518,7 +529,7 @@ final class AppModel {
                 // The question about a time that was still running waits until later.
                 $0.finishTrack(now: .now)
                 $0.run = RoutineRun(tasks: tasks, cooldown: $0.running.cooldown, now: .now)
-                $0.noteStart(of: routine, at: TestSupport.skyTime(calendar) ?? .now)
+                $0.noteStart(of: routine, at: TestSupport.skyTime(calendar) ?? .now, calendar: calendar)
             }
         }
         Task { await askForNotifications() }

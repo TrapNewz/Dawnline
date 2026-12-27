@@ -37,6 +37,8 @@ struct DockPage: View {
         .sensoryFeedback(.selection, trigger: style)
         .sensoryFeedback(.selection, trigger: model.data.dockMotion)
         .onAppear { ground = model.data.dockGround }
+        // VoiceOver moves a slider without a finger that lets go.
+        .onDisappear { if ground != model.data.dockGround { model.change { $0.dockGround = DockGround(blur: ground.blur, cover: ground.cover) } } }
     }
 
     /// With a `lock` it steps back, and says why it can't be changed now.

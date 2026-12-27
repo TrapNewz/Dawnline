@@ -27,6 +27,8 @@ struct PresetPage: View {
     @Environment(AppModel.self) private var model
     let preset: RoutinePreset
     @State private var confirmsReplace = false
+    /// A double tap adds it only once.
+    @State private var isAdded = false
     private var mine: [RoutineTask] { model.data.tasks(in: model.todaysRoutine.id) }
     private var target: String { model.data.allRoutines.count > 1 ? model.data.fullName(of: model.todaysRoutine) : "my routine" }
 
@@ -55,14 +57,14 @@ struct PresetPage: View {
         .dawnPage()
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 8) {
-                Button(mine.isEmpty ? "Use this routine" : "Add to \(target)") { model.add(preset, replacing: false) }
+                Button(mine.isEmpty ? "Use this routine" : "Add to \(target)") { add(replacing: false) }
                     .buttonStyle(MorphButtonStyle())
                     .accessibilityIdentifier("addPreset")
                 if !mine.isEmpty {
                     Button("Replace \(target)") { confirmsReplace = true }
                         .buttonStyle(MorphButtonStyle(kind: .tonal, height: 54))
                         .confirmationDialog("Replace your \(mine.count) tasks with this routine?", isPresented: $confirmsReplace, titleVisibility: .visible) {
-                            Button("Replace", role: .destructive) { model.add(preset, replacing: true) }
+                            Button("Replace", role: .destructive) { add(replacing: true) }
                         }
                 }
             }
@@ -71,6 +73,12 @@ struct PresetPage: View {
             .background(.bar)
         }
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func add(replacing: Bool) {
+        guard !isAdded else { return }
+        isAdded = true
+        model.add(preset, replacing: replacing)
     }
 
     private var days: String {
