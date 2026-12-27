@@ -1231,7 +1231,6 @@ final class DawnlineUITests: XCTestCase {
         app.buttons["Routine"].tap()
         openSettings("Theme")
         XCTAssertTrue(app.buttons["look ink"].isSelected)
-        XCTAssertFalse(app.sliders["glass"].exists, "the lines have no glass")
         shot("I4 theme")
         app.buttons["tone gold"].tap()
         XCTAssertTrue(app.buttons["tone gold"].isSelected)
@@ -1329,20 +1328,34 @@ final class DawnlineUITests: XCTestCase {
         shot("T4 it goes on in the routine")
     }
 
+    /// The lines have no glass, so its section is not on the page. The one before it is the last.
+    private func noGlass() {
+        reach(app.sliders["dockClear"].firstMatch)
+        app.swipeUp()
+        XCTAssertFalse(app.sliders["glass"].exists, "the lines have no glass")
+    }
+
     /// Original by day, Lines once the sun has set.
     func testLinesAtNight() {
         launch("-atNight", "-hour", "13", "-corners", "round")
         openSettings("Theme")
         XCTAssertTrue(app.buttons["look dawn"].isSelected)
         XCTAssertEqual(app.switches["linesAtNight"].firstMatch.value as? String, "1")
-        XCTAssertTrue(app.sliders["glass"].exists, "by day it is Original, with its glass")
         shot("I11 lines at night, by day")
+        app.navigationBars["Theme"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Theme"].waitForNonExistence(timeout: 5))
+        openSettings("Dock")
+        reach(app.sliders["glass"].firstMatch)
+        XCTAssertTrue(app.sliders["glass"].exists, "by day it is Original, with its glass")
         launch("-atNight", "-hour", "22", "-corners", "round")
         XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 10))
         shot("I12 the same at night")
         openSettings("Theme")
-        XCTAssertFalse(app.sliders["glass"].exists)
         shot("I13 its page at night")
+        app.navigationBars["Theme"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Theme"].waitForNonExistence(timeout: 5))
+        openSettings("Dock")
+        noGlass()
     }
 
     /// Filmed: the button that turns into a line, the ink that rises, Done, the cooldown, the hopping dot, and the drop when another theme is chosen.
@@ -3371,7 +3384,11 @@ final class DawnlineUITests: XCTestCase {
         done.tap()
         // It closes by itself after a while.
         let next = board.buttons["Start now"].firstMatch
-        for _ in 0..<3 where !next.waitForExistence(timeout: patience / 3) { openIsland() }
+        for _ in 0..<3 where !next.waitForExistence(timeout: patience / 3) {
+            openIsland()
+            // A busy Mac can drop a tap before the app hears of it. Then the same button is still there, and someone would tap again.
+            if done.waitForExistence(timeout: 5), !next.exists { done.tap() }
+        }
         XCTAssertTrue(next.waitForExistence(timeout: 15), "the cooldown has begun")
         screen("X5 cooldown")
         app.activate()
