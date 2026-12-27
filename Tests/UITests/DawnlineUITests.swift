@@ -1036,10 +1036,11 @@ final class DawnlineUITests: XCTestCase {
     /// The slider for the glass, and what it does to the bar and the round buttons on every kind of page.
     func testChoosingTheGlass() {
         launch()
-        openSettings("Theme")
+        openSettings("Dock")
         let slider = app.sliders["glass"].firstMatch
+        reach(slider)
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
-        // It lies below the themes, and at the edge of the screen a pull would leave the app.
+        // At the edge of the screen a pull would leave the app.
         app.swipeUp()
         XCTAssertTrue(app.buttons["glass 0.0"].isSelected, "at first it follows the iPhone")
         shot("N0 glass neutral")
@@ -1051,7 +1052,7 @@ final class DawnlineUITests: XCTestCase {
         app.buttons["glass -1.0"].tap()
         XCTAssertTrue(app.buttons["glass -1.0"].isSelected)
         shot("N2 glass clear")
-        app.navigationBars["Theme"].buttons["Done"].tap()
+        app.navigationBars["Dock"].buttons["Done"].tap()
         XCTAssertTrue(app.buttons["To-do"].waitForExistence(timeout: 5))
         shot("N3 clear start page")
         for (name, flags) in [("start", []), ("to-do", ["-todo"]), ("dark phone", ["-dark"])] as [(String, [String])] {
@@ -1065,6 +1066,104 @@ final class DawnlineUITests: XCTestCase {
     }
 
     private let glassLevels = ["-1", "1"]
+
+    // MARK: Docks
+
+    private static let docks = ["switcher", "icons", "names"]
+
+    /// Everything on the page: what can't be used with the chosen dock is locked, and the choice is there right away.
+    func testChoosingTheDock() {
+        launch("-living", "-corners", "round")
+        openSettings("Dock")
+        XCTAssertTrue(app.buttons["dock glass"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["dock glass"].isSelected, "Liquid Glass comes first")
+        shot("D0 dock page")
+        let glass = app.sliders["glass"].firstMatch, blur = app.sliders["dockBlur"].firstMatch, clear = app.sliders["dockClear"].firstMatch
+        reach(blur)
+        XCTAssertFalse(blur.isEnabled, "Liquid Glass has no blur to choose")
+        XCTAssertFalse(app.buttons["dockMotion bounce"].isEnabled)
+        reach(glass)
+        XCTAssertTrue(glass.isEnabled)
+        shot("D1 with glass")
+        for style in Self.docks {
+            for _ in 0..<4 where !app.buttons["dock \(style)"].isHittable { app.swipeDown() }
+            app.buttons["dock \(style)"].tap()
+            for _ in 0..<10 where !app.buttons["dock \(style)"].isSelected { Thread.sleep(forTimeInterval: 0.3) }
+            XCTAssertTrue(app.buttons["dock \(style)"].isSelected)
+            shot("D2 \(style) chosen")
+        }
+        reach(app.buttons["dockMotion comet"])
+        app.buttons["dockMotion comet"].tap()
+        XCTAssertTrue(app.buttons["dockMotion comet"].isSelected)
+        reach(blur)
+        XCTAssertTrue(blur.isEnabled && clear.isEnabled)
+        blur.adjust(toNormalizedSliderPosition: 0.9)
+        clear.adjust(toNormalizedSliderPosition: 0.7)
+        shot("D3 more blur")
+        reach(glass)
+        XCTAssertFalse(glass.isEnabled, "without glass there is nothing to make clearer")
+        XCTAssertFalse(app.buttons["glass 1.0"].isEnabled)
+        shot("D4 glass is locked")
+        app.navigationBars["Dock"].buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["To-do"].waitForExistence(timeout: 5))
+        shot("D5 start page with names")
+    }
+
+    /// The tabs, the plus and the bin do the same in every dock, and a finger can slide along it.
+    func testEveryDockWorks() {
+        for style in Self.docks {
+            launch("-todo", "-sorted", "-timers", "-dock", style)
+            XCTAssertTrue(app.buttons["To-do"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["To-do"].isSelected)
+            for tab in ["Journey", "Routine", "To-do"] {
+                app.buttons[tab].firstMatch.tap()
+                XCTAssertTrue(app.buttons[tab].firstMatch.isSelected, "\(tab) in \(style)")
+            }
+            XCTAssertTrue(app.buttons["Routine"].isHittable && app.buttons["Journey"].isHittable && app.buttons["addButton"].isHittable)
+            let from = app.buttons["To-do"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), to = app.buttons["Journey"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.1)
+            for _ in 0..<10 where !app.buttons["Journey"].firstMatch.isSelected { Thread.sleep(forTimeInterval: 0.3) }
+            XCTAssertTrue(app.buttons["Journey"].firstMatch.isSelected, "slid along the dock")
+            app.buttons["To-do"].firstMatch.tap()
+            app.buttons["addButton"].tap()
+            XCTAssertTrue(app.buttons["save"].waitForExistence(timeout: 5))
+            shot("D6 \(style), a new to-do")
+        }
+    }
+
+    func testDocksInEveryLook() {
+        let looks: [(String, [String])] = [("wallpaper", ["-living", "-corners", "round", "-timers"]), ("light", ["-light", "-timers"]), ("night", ["-dark", "-hour", "22", "-corners", "leaf"]), ("lines", ["-ink", "-timers"])]
+        for (name, look) in looks {
+            for style in Self.docks {
+                launch(["-todo", "-sorted", "-dock", style] + look)
+                XCTAssertTrue(app.buttons["To-do"].waitForExistence(timeout: 10))
+                app.swipeUp()
+                shot("D7 \(name), \(style)")
+            }
+        }
+        for blur in ["0", "0.3", "1"] {
+            launch("-living", "-todo", "-sorted", "-corners", "round", "-dock", "switcher", "-dockBlur", blur)
+            XCTAssertTrue(app.buttons["To-do"].waitForExistence(timeout: 10))
+            shot("D8 blur \(blur)")
+        }
+    }
+
+    func testMotionOfTheDocks() {
+        for (style, motion) in [("icons", "stretch"), ("names", "bounce"), ("switcher", "slide"), ("switcher", "pop"), ("names", "comet")] {
+            launch("-living", "-corners", "round", "-moves", "expressive", "-timers", "-motion", "-dock", style, "-dockMotion", motion)
+            XCTAssertTrue(app.buttons["To-do"].waitForExistence(timeout: 10))
+            Thread.sleep(forTimeInterval: 1)
+            for tab in ["To-do", "Journey", "Routine"] {
+                app.buttons[tab].firstMatch.tap()
+                Thread.sleep(forTimeInterval: 1.2)
+            }
+        }
+        launch("-living", "-corners", "round", "-motion", "-dock", "icons")
+        openSettings("Dock")
+        Thread.sleep(forTimeInterval: 5)
+        app.swipeUp()
+        Thread.sleep(forTimeInterval: 5)
+    }
 
     func testChoosingTheLook() {
         launch("-todo")

@@ -23,6 +23,7 @@ An iPhone app that walks you through your morning one task at a time, with a to-
 - **Hands-free:** a shower ends by itself when the water stops, brushing your teeth when you put the toothbrush away. Dawnline hears it, on your iPhone only. Off until you switch it on for a task.
 - **You're up:** a notification as soon as you are out of bed, from your first steps, your alarm, waking up or your charger. Off until you set it up.
 - **Themes:** Original, whose sky follows the real sun, Horizon with a sun that crosses the sky, Lines, always dark, in which the time of a task rises as fine white or golden lines, and Living, with windows of glass over four moving wallpapers.
+- **Docks:** Liquid Glass, or one of three docks that blur what lies behind them, each with five ways to move.
 - **App icons:** the sun behind a line of frosted glass, and twenty-one others to choose from.
 - **Corners:** six styles for every card, row and button, from smooth like the iPhone to cut.
 - **Animations:** Original, soft and calm, Expressive with springs, changing shapes and waves, or Snappy. Each goes with every theme.
