@@ -144,7 +144,7 @@ public struct GraphicsContext {
 public enum Visibility { case hidden, visible }
 public struct BounceBehavior { public static let basedOnSize = Self() }
 public struct Glass { public static let regular = Self(), clear = Self(); public func interactive(_ on: Bool = true) -> Self { self }; public func tint(_ c: Color?) -> Self { self } }
-public struct Slider: View { public init<L: View>(value: Binding<Double>, in: ClosedRange<Double>, neutralValue: Double?, @ViewBuilder label: () -> L, onEditingChanged: @escaping (Bool) -> Void = { _ in }) {}; public var body: Never { fatalError() } }
+public struct Slider: View { public init<L: View>(value: Binding<Double>, in: ClosedRange<Double>, neutralValue: Double? = nil, @ViewBuilder label: () -> L, onEditingChanged: @escaping (Bool) -> Void = { _ in }) {}; public var body: Never { fatalError() } }
 @MainActor @preconcurrency public protocol ButtonStyle { associatedtype Body: View; @ViewBuilder @MainActor @preconcurrency func makeBody(configuration: Configuration) -> Body; typealias Configuration = ButtonStyleConfiguration }
 public struct PlainStyle: ButtonStyle { nonisolated public init() {}; public func makeBody(configuration: Configuration) -> some View { EmptyView() } }
 extension ButtonStyle where Self == PlainStyle { public static var plain: PlainStyle { PlainStyle() } }
@@ -441,7 +441,7 @@ extension SpringKeyframe { public init(_ v: V, duration: Double? = nil, spring: 
 public struct ViewThatFits<C: View>: View { public init(in axes: Axis.Set = [.horizontal, .vertical], @ViewBuilder content: () -> C) {}; public var body: some View { AnyV() } }
 // Cards that slide, and rows that are slid.
 public protocol Gesture<Value> { associatedtype Value }
-public struct DragGesture: Gesture { public struct Value: Equatable, Sendable { public var translation: CGSize { .zero }; public var location: CGPoint { .zero } }; public init(minimumDistance: CGFloat = 10, coordinateSpace: CoordinateSpaceKind = .local) {} }
+public struct DragGesture: Gesture { public struct Value: Equatable, Sendable { public var startLocation: CGPoint { .zero }; public var translation: CGSize { .zero }; public var location: CGPoint { .zero } }; public init(minimumDistance: CGFloat = 10, coordinateSpace: CoordinateSpaceKind = .local) {} }
 public struct ChangedGesture<G: Gesture>: Gesture { public typealias Value = G.Value }
 extension Gesture {
     @MainActor public func onChanged(_ a: @escaping (Value) -> Void) -> ChangedGesture<Self> { .init() }; @MainActor public func onEnded(_ a: @escaping (Value) -> Void) -> ChangedGesture<Self> { .init() }
@@ -459,6 +459,7 @@ extension View { public func visualEffect<V: VisualEffect>(_ e: @escaping @Senda
 public struct ScrollTransitionPhase { public var value: Double { 0 }; public var isIdentity: Bool { true } }
 extension View {
     public func highPriorityGesture<G: Gesture>(_ g: G) -> some View { AnyV() }
+    public func simultaneousGesture<G: Gesture>(_ g: G) -> some View { AnyV() }
     public func scrollTransition<V: VisualEffect>(axis: Axis? = nil, transition: @escaping @Sendable (EmptyVisualEffect, ScrollTransitionPhase) -> V) -> some View { AnyV() }
 }
 public protocol Layout { typealias Subviews = LayoutSubviews }
@@ -502,7 +503,8 @@ extension View { public func progressViewStyle(_ s: ProgressViewStyleKind) -> so
 
 @MainActor open class UIView {
     public init() {}
-    public var bounds: CGRect { .zero }; public var layer: CALayer { CALayer() }; public var traitCollection: UITraitCollection { UITraitCollection() }
+    public var bounds: CGRect { .zero }; public var frame: CGRect = .zero; public var mask: UIView?; public var isUserInteractionEnabled = true; open func layoutSubviews() {}; public func setNeedsLayout() {}; public required init?(coder: NSCoder) {}
+    public var layer: CALayer { CALayer() }; public var traitCollection: UITraitCollection { UITraitCollection() }
     public func addSubview(_ v: UIView) {}; public func removeFromSuperview() {}; public func snapshotView(afterScreenUpdates: Bool) -> UIView? { nil }
 }
 @MainActor public class UIWindow: UIView { @discardableResult public func endEditing(_ force: Bool) -> Bool { true };}
@@ -514,7 +516,7 @@ public struct CAShapeLayerFillRule { public static let evenOdd = Self() }
 public class CAShapeLayer: CALayer { public var path: CGPath?; public var fillRule = CAShapeLayerFillRule(); public var fillColor: CGColor?; public var strokeColor: CGColor?; public var lineWidth: CGFloat = 1 }
 public class CAAnimation { public var duration = 0.0 }
 public class CAKeyframeAnimation: CAAnimation { public init(keyPath: String?) {}; public var values: [Any]? }
-public class CATransaction { public class func begin() {}; public class func commit() {}; public class func setCompletionBlock(_ b: (() -> Void)?) {} }
+public class CATransaction { public class func setDisableActions(_ b: Bool) {}; public class func begin() {}; public class func commit() {}; public class func setCompletionBlock(_ b: (() -> Void)?) {} }
 public class CGPath {}
 public class CGMutablePath: CGPath { public override init() {}; public func addLines(between: [CGPoint]) {}; public func closeSubpath() {}; public func addRect(_ r: CGRect) {}; public func addPath(_ p: CGPath) {} }
 public struct SymbolRenderingMode { public static let palette = Self(), monochrome = Self(), hierarchical = Self() }
@@ -529,3 +531,15 @@ extension Toggle where L == AnyV { public init(_ c: ToggleStyleConfiguration) {}
 public struct SwitchToggleStyle: ToggleStyle { public func makeBody(configuration: Configuration) -> some View { AnyV() } }
 extension ToggleStyle where Self == SwitchToggleStyle { public static var `switch`: SwitchToggleStyle { .init() } }
 extension GraphicsContext { public mutating func rotate(by a: Angle) {} }
+
+public class NSCoder {}
+public class UIVisualEffect {}
+public class UIBlurEffect: UIVisualEffect { public enum Style { case systemUltraThinMaterial }; public init(style: Style) {} }
+@MainActor open class UIVisualEffectView: UIView { public var effect: UIVisualEffect?; public init(effect: UIVisualEffect?) { super.init() }; public required init?(coder: NSCoder) { super.init(coder: coder) } }
+@MainActor public class UIViewPropertyAnimator { public enum Curve { case linear }; public init(duration: Double, curve: Curve, animations: (() -> Void)? = nil) {}; public var pausesOnCompletion = false; public var fractionComplete: CGFloat = 0; public func stopAnimation(_ b: Bool) {} }
+public struct UIViewRepresentableContext<R> {}
+@MainActor @preconcurrency public protocol UIViewRepresentable: View where Body == Never { associatedtype UIViewType: UIView; associatedtype Coordinator = Void; typealias Context = UIViewRepresentableContext<Self>
+    func makeUIView(context: Context) -> UIViewType; func updateUIView(_ v: UIViewType, context: Context); static func dismantleUIView(_ v: UIViewType, coordinator: Coordinator) }
+extension UIViewRepresentable { public var body: Never { fatalError() } }
+public protocol Animatable { associatedtype AnimatableData: VectorArithmetic; var animatableData: AnimatableData { get set } }
+extension Path { public var cgPath: CGPath { CGPath() } }

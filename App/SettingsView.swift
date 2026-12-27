@@ -18,6 +18,7 @@ struct SettingsView: View {
                 Section("Customize") {
                     row("Theme", "Colours and pictures", "circle.lefthalf.filled", .violet, value: Text(model.data.look.title)) { ThemePage().closesSettings() }
                     row("Animations", "How it all moves", "sparkles", .orange, value: Text(model.data.motion.title)) { MotionPage().closesSettings() }
+                    row("Dock", "Your tab bar", "dock.rectangle", .blue, value: Text(model.data.dock.title)) { DockPage().closesSettings() }
                     row("Corners", "Cards and buttons", "rectangle.grid.1x2.fill", .pink, value: Text(model.data.corners.title)) { CornerPage().closesSettings() }
                     row("App icon", "On your Home Screen", "app.fill", .blue, value: Text((AppIcon.current ?? .dawn).title)) { AppIconPage().closesSettings() }
                     row("Dynamic Island", "And on the Lock Screen", "platter.filled.top.iphone", .green, value: Text(model.data.live.showsTimers || model.data.live.showsLeft ? "On" : "Off")) { LivePage() }
@@ -28,7 +29,8 @@ struct SettingsView: View {
                 }
             }
             // All of it fits on a normal iPhone without scrolling.
-            .listSectionSpacing(18)
+            .listSectionSpacing(14)
+            .contentMargins(.top, 12, for: .scrollContent)
             .animation(.move(), value: model.notificationsBlocked)
             .settingsPage("Settings")
         }
@@ -54,7 +56,7 @@ struct SettingsView: View {
                 if let value { value.foregroundStyle(Palette.soft).multilineTextAlignment(.trailing) }
             }
             // A little lower than iOS makes them, so that all of them fit on one screen.
-            .padding(.vertical, -4)
+            .padding(.vertical, -6)
             .accessibilityElement(children: .combine)
         }
     }

@@ -145,7 +145,7 @@ struct WallpaperBackdrop: View {
 
     private func drop(_ coming: Coming, at date: Date, seconds: Double, size: CGSize) -> some View {
         let time = min(1, max(0, date.timeIntervalSince(coming.start) / Wallpaper.spread)), part = time * time * (3 - 2 * time), width = Double(size.width), height = Double(size.height)
-        let from = Spot(coming.tab.map { width * (0.13 + 0.19 * Double($0)) } ?? width * 0.87, height - 75), edge = DropEdge(drop: WallpaperDrop(from: from, width: width, height: height), part: part, seconds: seconds)
+        let from = Spot(coming.tab.map { width * (Appearance.shared.dock.isGlass ? 0.13 + 0.19 * Double($0) : 0.2 + 0.15 * Double($0)) } ?? width * 0.87, height - 75), edge = DropEdge(drop: WallpaperDrop(from: from, width: width, height: height), part: part, seconds: seconds)
         let light = Color(hex: coming.wallpaper.accent)
         return ZStack {
             WallpaperScene(wallpaper: coming.wallpaper, seconds: seconds, dawn: dawn(at: date), lift: coming.lift).scaleEffect(1.1 - 0.1 * part).clipShape(edge)

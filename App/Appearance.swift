@@ -10,6 +10,8 @@ import SwiftUI
     private(set) var tone = InkTone.white
     /// How everything moves, in any theme.
     private(set) var motion = MotionStyle.original
+    /// What the tabs lie on. The round buttons go with it.
+    private(set) var dock = DockStyle.glass
 
     /// The strong colour of the wallpaper that is there, see `Wallpaper`.
     private(set) var accent = Wallpaper.street.accent
@@ -26,6 +28,7 @@ import SwiftUI
 
     @MainActor func colour(_ new: UInt32) { if new != accent { accent = new } }
     @MainActor func move(_ new: MotionStyle) { if new != motion { motion = new } }
+    @MainActor func lay(on new: DockStyle) { if new != dock { dock = new } }
 }
 
 /// All colours of one theme, each for a light and a dark iPhone.
