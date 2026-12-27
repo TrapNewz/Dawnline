@@ -204,6 +204,7 @@ final class AppModel {
         look = data.look(isDark: isDark)
         Appearance.shared.show(look, data.inkTone)
         Appearance.shared.move(data.motion)
+        Appearance.shared.lay(on: data.dock)
     }
 
     // MARK: Changes
@@ -220,7 +221,7 @@ final class AppModel {
         let news = fromReminders ? [] : copy.reminderChanges(since: data)
         let before = data
         data = copy
-        if (copy.look, copy.inkTone, copy.linesAtNight, copy.motion) != (before.look, before.inkTone, before.linesAtNight, before.motion) { showLook() }
+        if (copy.look, copy.inkTone, copy.linesAtNight, copy.motion, copy.dock) != (before.look, before.inkTone, before.linesAtNight, before.motion, before.dock) { showLook() }
         followSound()
         followIsland()
         save()

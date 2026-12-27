@@ -177,7 +177,7 @@ struct BinButton: View {
     var body: some View {
         let trash = model.trash
         let count = model.data.bin.count
-        let shows = model.page == .todo && (count > 0 || !trash.flights.isEmpty)
+        let shows = model.showsBin
         Button { model.sheet = .bin } label: {
             BinIcon(isOpen: trash.isOpen)
                 .frame(width: 52, height: 52)
@@ -212,7 +212,8 @@ struct BinButton: View {
 private struct BinGround: ViewModifier {
     @Environment(\.corners) private var corners
 
-    func body(content: Content) -> some View { if Appearance.shared.isInk { content } else { content.onGlass(in: CornerShape(corners.square(52))) } }
+    /// In a dock it lies on that already.
+    func body(content: Content) -> some View { if Appearance.shared.isInk || !Appearance.shared.dock.isGlass { content } else { content.onGlass(in: CornerShape(corners.square(52))) } }
 }
 
 /// Round glass, but in Ink only the symbol.

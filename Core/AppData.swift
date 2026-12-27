@@ -83,6 +83,10 @@ public struct AppData: Codable, Equatable, Sendable {
     public var linesAtNight = false
     /// How clear or dark its glass is, see `GlassTone`.
     public var glass = 0.0
+    /// What the tabs lie on. The next two only count for a dock without glass.
+    public var dock = DockStyle.glass
+    public var dockMotion = DockMotion.stretch
+    public var dockGround = DockGround.usual
     /// How a routine task opens.
     public var editStyle = EditStyle.cards
     /// Today's finished routines, one result for each at most.
@@ -160,6 +164,9 @@ public struct AppData: Codable, Equatable, Sendable {
         inkTone = try values.decodeIfPresent(String.self, forKey: .inkTone).flatMap(InkTone.init) ?? .white
         linesAtNight = try values.decodeIfPresent(Bool.self, forKey: .linesAtNight) ?? false
         glass = try values.decodeIfPresent(Double.self, forKey: .glass) ?? 0
+        dock = try values.decodeIfPresent(String.self, forKey: .dock).flatMap(DockStyle.init) ?? .glass
+        dockMotion = try values.decodeIfPresent(String.self, forKey: .dockMotion).flatMap(DockMotion.init) ?? .stretch
+        dockGround = try values.decodeIfPresent(DockGround.self, forKey: .dockGround).map { DockGround(blur: $0.blur, cover: $0.cover) } ?? .usual
         editStyle = try values.decodeIfPresent(String.self, forKey: .editStyle).flatMap(EditStyle.init) ?? .cards
     }
 
