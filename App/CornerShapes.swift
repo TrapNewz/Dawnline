@@ -120,7 +120,8 @@ private struct Tile: ViewModifier {
                 // Glass on glass would be darker than the rest.
                 else if !isInside {
                     if !(liesInRows && corners.joinsRows) { WindowGlass(shape: shape, hasRim: count == 1 || !corners.joinsRows) }
-                    shape.fill(Palette.sheet).overlay { shape.strokeBorder(Color.white.opacity(0.13), lineWidth: 1) }.opacity(isRaised ? 1 : 0)
+                    // As dark as the glass looks, or it would change its colour when it is let go.
+                    shape.fill(Color(hex: 0x231D2D)).overlay { shape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1) }.opacity(isRaised ? 1 : 0)
                 }
             }
             // The lines of that look have cards that are barely lighter than the page, so each has a rim.

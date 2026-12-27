@@ -1,53 +1,193 @@
 import SwiftUI
 import DawnlineCore
 
-/// Adds or changes one of the routines of a day.
+/// Adds or changes one of the routines of a day. A new one begins with a card, and then only has to be checked.
 struct DayRoutineEditor: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.corners) private var corners
     @Environment(\.dismiss) private var dismiss
 
     /// What a new routine begins with.
     private enum Beginning: Hashable { case nothing, preset(RoutinePreset), copy(UUID) }
+    private enum Step: Hashable { case check }
 
     private let original: DayRoutine?
     /// The profile a new one goes to.
     private let profile: UUID
+    @State private var path: [Step] = []
     @State private var name: String
+    /// The name that came with a card. It gives way to that of another card, but one that was typed stays.
+    @State private var givenName = ""
     @State private var icon: AutoIcon
+    @State private var showsIcons = false
     @State private var hasTime: Bool
     @State private var minutes: Int
+    @State private var times: [Int]
+    /// The wheel for a time of one's own is out.
+    @State private var isExact: Bool
     @State private var beginning = Beginning.nothing
+    /// What comes with the card.
+    @State private var planned: [RoutineTask] = []
     @State private var showsTasks = false
     @State private var confirmsDelete = false
 
     init(routine: DayRoutine?, profile: UUID) {
         original = routine
         self.profile = routine?.profile ?? profile
+        let times = RoutinePreset.anyTimes
         _name = State(initialValue: routine?.name ?? "")
         _icon = State(initialValue: AutoIcon(symbol: routine?.symbol, name: routine?.name ?? "", fallback: DayRoutine.symbol))
         _hasTime = State(initialValue: routine?.minutes != nil)
-        _minutes = State(initialValue: routine?.minutes ?? 21 * 60)
+        _minutes = State(initialValue: routine?.minutes ?? times[1])
+        _times = State(initialValue: times)
+        _isExact = State(initialValue: routine?.minutes.map { !times.contains($0) } ?? false)
     }
 
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 18) {
-                    EditorHeader(symbol: icon.symbol, tint: .orange, prompt: "Routine name", name: $name)
-                    IconPicker(name: name, icon: $icon)
-                    if let original { taskRow(original) } else { startWith }
-                    startTime
-                    if let original, model.data.hasSeveralRoutines(in: original.profile) { deleteButton(original) }
-                }
-                .padding(16)
+        NavigationStack(path: $path) {
+            if original == nil {
+                ScrollView { RoutineBeginnings(preset: begin, copy: begin, empty: beginEmpty).padding(16) }
+                    .editorPage(title: "New routine", top: Palette.dawnTop)
+                    .navigationDestination(for: Step.self) { _ in
+                        form.editorPage(title: "New routine", top: Palette.dawnTop, closes: false)
+                            .safeAreaInset(edge: .bottom) { createButton }
+                    }
+            } else {
+                form.editorPage(title: "Edit routine", top: Palette.dawnTop, canSave: !trimmed.isEmpty, save: save)
             }
-            .editorPage(title: original == nil ? "New routine" : "Edit routine", top: Palette.dawnTop, canSave: !trimmed.isEmpty, save: save)
         }
         .onChange(of: name) { icon.update(name: name, fallback: DayRoutine.symbol) }
         .sheet(isPresented: $showsTasks) { RoutineEditor(routine: original?.id ?? RoutineProfile.mainID) }
+    }
+
+    // MARK: How it begins
+
+    private func begin(with preset: RoutinePreset) {
+        fill(.preset(preset), name: preset.name, symbol: preset.symbol, tasks: preset.makeTasks(), times: preset.usualTimes)
+    }
+
+    private func begin(with routine: DayRoutine) {
+        fill(.copy(routine.id), name: "\(routine.name) copy", symbol: routine.symbol, tasks: model.data.tasks(in: routine.id), times: RoutinePreset.anyTimes)
+    }
+
+    private func beginEmpty() { fill(.nothing, name: "", symbol: nil, tasks: [], times: RoutinePreset.anyTimes) }
+
+    private func fill(_ new: Beginning, name: String, symbol: String?, tasks: [RoutineTask], times: [Int]) {
+        if self.name == givenName { self.name = name }
+        givenName = name
+        icon = AutoIcon(symbol: symbol, name: self.name, fallback: DayRoutine.symbol)
+        (beginning, planned, self.times) = (new, tasks, times)
+        if !hasTime { minutes = times[times.count - 1] }
+        isExact = hasTime && !times.contains(minutes)
+        path = [.check]
+    }
+
+    private var createButton: some View {
+        Button("Create routine", action: save)
+            .buttonStyle(MorphButtonStyle())
+            .opacity(trimmed.isEmpty ? 0.4 : 1)
+            .disabled(trimmed.isEmpty)
+            .animation(.move(0.25), value: trimmed.isEmpty)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
+            .accessibilityIdentifier("save")
+    }
+
+    // MARK: The page itself
+
+    private var form: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                VStack(spacing: 14) {
+                    EditorHeader(symbol: icon.symbol, tint: .orange, prompt: "Routine name", name: $name) { withAnimation(.move(0.35)) { showsIcons.toggle() } }
+                    if showsIcons { IconPicker(name: name, icon: $icon).transition(.settle(reduceMotion)) }
+                }
+                startTime
+                if let original {
+                    taskRow(original)
+                    if model.data.hasSeveralRoutines(in: original.profile) { deleteButton(original) }
+                } else {
+                    plan
+                }
+            }
+            .padding(16)
+        }
+    }
+
+    private var startTime: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Starts at").font(.headline).foregroundStyle(Palette.ink).padding(.horizontal, 4)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: typeSize.isAccessibilitySize ? 2 : 4), spacing: 6) {
+                chip(Text("Any time"), on: !hasTime, id: "time any") { (hasTime, isExact) = (false, false) }
+                ForEach(Array(times.enumerated()), id: \.offset) { index, time in
+                    chip(Text(model.timeText(time)), on: hasTime && !isExact && minutes == time, id: "time \(index + 1)") { (hasTime, isExact, minutes) = (true, false, time) }
+                }
+                chip(Image(systemName: "clock"), on: hasTime && isExact, id: "time other") { (hasTime, isExact) = (true, true) }.accessibilityLabel("Another time")
+            }
+            if hasTime, isExact {
+                DatePicker("Time", selection: $minutes.time(in: model.calendar), displayedComponents: .hourAndMinute)
+                    .foregroundStyle(Palette.ink)
+                    .padding(.horizontal, 18)
+                    .frame(minHeight: 56)
+                    .tile()
+                    .transition(.settle(reduceMotion))
+            }
+            Text(hasTime ? "A notification tells you when it starts, and the Routine page shows it by itself from an hour before." : "You start it whenever you like.")
+                .font(.footnote).foregroundStyle(Palette.soft).contentTransition(.opacity).padding(.horizontal, 4)
+        }
+        .sensoryFeedback(.selection, trigger: [hasTime ? minutes : -1, isExact ? 1 : 0])
+    }
+
+    private func chip(_ face: some View, on: Bool, id: String, choose: @escaping () -> Void) -> some View {
+        Button { withAnimation(.move(0.3)) { choose() } } label: {
+            face.font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                .foregroundStyle(on ? Palette.onTick : Palette.ink)
+                .padding(.horizontal, 6)
+                .frame(maxWidth: .infinity, minHeight: 46)
+                .background(on ? Palette.tick : Palette.tile, in: CornerShape(corners.button(height: 46)))
+                .contentShape(.rect)
+        }
+        .buttonStyle(.press(0.94))
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier(id)
+    }
+
+    /// The tasks that come with the card.
+    private var plan: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(planned.isEmpty ? "No tasks yet" : "\(planned.count) \(planned.count == 1 ? "task" : "tasks"), \(planned.reduce(0) { $0 + $1.minutes }) min").font(.headline).foregroundStyle(Palette.ink)
+                Spacer(minLength: 8)
+                Button { path = [] } label: { Text("Change").font(.body.weight(.semibold)).foregroundStyle(Palette.tick).frame(minHeight: 44).contentShape(.rect) }
+                    .buttonStyle(.press(0.94))
+                    .padding(.vertical, -10)
+                    .accessibilityHint("Goes back to the cards")
+            }
+            .padding(.horizontal, 4)
+            if planned.isEmpty {
+                Text("You add them on the Routine page, once it is created.").font(.footnote).foregroundStyle(Palette.soft).padding(.horizontal, 4)
+            } else {
+                Rows {
+                    ForEach(Array(planned.enumerated()), id: \.element.id) { index, task in
+                        HStack(spacing: 13) {
+                            Badge(symbol: task.symbol, size: 36, fill: task.tint.fill, ink: task.tint.ink)
+                            Text(task.name).foregroundStyle(Palette.ink)
+                            Spacer(minLength: 8)
+                            LengthText(length: task.length)
+                        }
+                        .padding(.leading, 12)
+                        .padding(.trailing, 18)
+                        .padding(.vertical, 7)
+                        .tile(index, of: planned.count, line: 61)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
     }
 
     private func taskRow(_ routine: DayRoutine) -> some View {
@@ -65,47 +205,6 @@ struct DayRoutineEditor: View {
         .buttonStyle(.press(0.98))
         .tile()
         .accessibilityIdentifier("routineTasks")
-    }
-
-    private var startWith: some View {
-        HStack {
-            Text("Start with").foregroundStyle(Palette.ink)
-            Spacer()
-            Picker("Start with", selection: $beginning) {
-                Text("No tasks").tag(Beginning.nothing)
-                Section("Ready-made") { ForEach(RoutinePreset.all) { Text($0.name).tag(Beginning.preset($0)) } }
-                let mine = model.data.allRoutines.filter { !model.data.tasks(in: $0.id).isEmpty }
-                if !mine.isEmpty { Section("A copy of") { ForEach(mine) { Text(model.data.fullName(of: $0)).tag(Beginning.copy($0.id)) } } }
-            }
-            .accessibilityIdentifier("startWith")
-        }
-        .padding(.leading, 18)
-        .padding(.trailing, 8)
-        .frame(minHeight: 56)
-        .tile()
-    }
-
-    private var startTime: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Rows {
-                Toggle("Start time", isOn: $hasTime.animation(.move()))
-                    .padding(.horizontal, 18)
-                    .frame(minHeight: 56)
-                    .tile(0, of: hasTime ? 2 : 1)
-                    .zIndex(1)
-                    .accessibilityIdentifier("routineTime")
-                if hasTime {
-                    DatePicker("Time", selection: $minutes.time(in: model.calendar), displayedComponents: .hourAndMinute)
-                        .padding(.horizontal, 18)
-                        .frame(minHeight: 56)
-                        .tile(1, of: 2)
-                        .transition(.unfold(0, reduceMotion: reduceMotion))
-                }
-            }
-            Text(hasTime ? "A notification tells you when it starts, and the Routine page shows it by itself from an hour before." : "Without a start time, you start it whenever you like.")
-                .font(.subheadline).foregroundStyle(Palette.soft).contentTransition(.opacity).padding(.horizontal, 18)
-        }
-        .foregroundStyle(Palette.ink)
     }
 
     private func deleteButton(_ routine: DayRoutine) -> some View {
