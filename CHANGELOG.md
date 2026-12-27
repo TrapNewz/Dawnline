@@ -9,6 +9,7 @@
 - Fixed: a to-do that was ticked in Obsidian or Reminders while its page was open here lost its tick when it was saved.
 - Fixed: right after another theme was chosen, taps did nothing for a second.
 - Fixed: when the Dynamic Island or the Lock Screen fell behind, another tap on its button did not bring it up to date.
+- Fixed: when a hands-free task was paused and went on right away, Dawnline could be left without the microphone and never hear that it was done.
 - Fixed: in the calendar, a single routine was always called "Morning routine", also in the evening.
 - With Reduce Transparency a dock is solid, and VoiceOver calls the Quick tab by its name while something runs.
 
