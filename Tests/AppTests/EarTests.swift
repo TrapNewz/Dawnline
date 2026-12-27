@@ -62,6 +62,29 @@ import DawnlineCore
     }
 
     /// Someone pauses, and goes on right away: the next one opens while the last one is still closing. It must not be left without sound.
+    /// For the measurement: ten handovers, each with the time until the next one hears, and whether it goes on hearing.
+    @Test func tenHandovers() async throws {
+        for turn in 1...10 {
+            let first = Heard(), next = Heard()
+            let old = Microphone { first.reports.append($0) }, new = Microphone { next.reports.append($0) }
+            old.start()
+            try await wait(40) { first.reports.count >= 2 }
+            old.stop()
+            new.start()
+            let start = Date.now
+            var times: [String] = []
+            for count in 1...4 {
+                try await wait(20) { next.reports.count >= count }
+                times.append(next.reports.count >= count ? String(format: "%.1f", Date.now.timeIntervalSince(start)) : "never")
+                if next.reports.count < count { break }
+            }
+            print("HANDOVER \(Microphone.isOld ? "old" : "new") \(turn) \(times.joined(separator: " "))")
+            new.stop()
+            await Microphone.settle()
+            try await Task.sleep(for: .milliseconds(300))
+        }
+    }
+
     @Test func theNextOneHearsToo() async throws {
         let first = Heard(), next = Heard()
         let old = Microphone { first.reports.append($0) }, new = Microphone { next.reports.append($0) }
