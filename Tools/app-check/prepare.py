@@ -6,7 +6,7 @@ import re
 import sys
 
 app, to = sys.argv[1:3]
-SKIP = {'Clock.swift', 'Notifications.swift', 'RingStore.swift'}
+SKIP = {'Clock.swift', 'Notifications.swift', 'RingStore.swift', 'StallMeter.swift'}
 CUTS = {
     'Calendars.swift': ("/// Apple's Calendar. Google and Outlook", '// MARK: On the start screen'),
     'Reminders.swift': ('actor AppleReminders: ReminderSource {', '// MARK: Settings'),

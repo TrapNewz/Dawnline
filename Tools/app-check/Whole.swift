@@ -120,3 +120,4 @@ struct AccessoryWidgetBackground: View { var body: some View { EmptyView() } }
 struct WidgetInfo { let kind = "" }
 final class WidgetCenter: Sendable { static let shared = WidgetCenter(); func reloadTimelines(ofKind: String) {}; func reloadAllTimelines() {}; func getCurrentConfigurations(_ done: @escaping @Sendable (Result<[WidgetInfo], any Error>) -> Void) {} }
 enum RingStore { static func write(_ r: Rings) {}; static func read() -> Rings? { nil }; static func confirm() {}; static var isConfirmed: Bool { true } }
+struct StallLabel: View { var body: some View { EmptyView() } }
