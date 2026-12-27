@@ -79,7 +79,7 @@ struct WallpaperBackdrop: View {
     private func place(of wallpaper: Wallpaper) -> Double {
         switch model.page {
         case .routine where wallpaper == .street: 0
-        case .routine where model.isRunning: 92
+        case .routine where model.isRunning: wallpaper == .planet ? 116 : 92
         // Between the words and Start. After a routine the words need more room.
         case .routine: model.routineResult != nil ? 14 : wallpaper == .lake ? -100 : wallpaper == .planet ? -72 : -40
         case .todo: -196

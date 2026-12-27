@@ -242,11 +242,12 @@ struct NeonTabMark: View {
             TimelineView(.animation(paused: !isMoving)) { time in
                 let gone = isMoving ? time.date.timeIntervalSince(since) : 9, middle = Double(geo.size.height) / 2, end = tabs[tab] - 4, start = from.map { tabs[$0] - 4 } ?? end
                 let open = gone >= TabHop.lands ? Self.opening(gone - TabHop.lands) : max(0, 1 - gone / 0.1)
-                ZStack {
-                    RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Palette.tick)
+                // The colour fills the whole bar and glides. What can be seen of it is worked out picture by picture, or it would slide over from the old tab.
+                Rectangle().fill(Palette.tick).mask {
+                    RoundedRectangle(cornerRadius: 17, style: .continuous)
                         .frame(width: max(0, width * open), height: max(0, Double(geo.size.height) * min(1, open)))
                         .position(x: gone >= TabHop.lands ? end : start, y: middle)
-                    if gone < TabHop.lands + 0.5 { Canvas { context, _ in flight(context, TabHop(from: start, to: end), gone) }.frame(width: geo.size.width, height: 320).position(x: geo.size.width / 2, y: middle).allowsHitTesting(false) }
+                        .transaction { $0.animation = nil }
                 }
             }
         }
@@ -263,6 +264,35 @@ struct NeonTabMark: View {
     }
 
     private static func opening(_ time: Double) -> Double { 1 - exp(-15 * time) * (cos(20 * time) + 0.75 * sin(20 * time)) }
+}
+
+/// The small comet on its way from tab to tab. It lies over the bar, because glass cuts off everything at its own edge.
+struct NeonTabFlight: View {
+    let tabs: [Double]
+    let tab: Int
+    @State private var from: Int?
+    @State private var since = Date.distantPast
+    @State private var isMoving = false
+
+    var body: some View {
+        GeometryReader { geo in
+            if isMoving, let from {
+                TimelineView(.animation(paused: false)) { time in
+                    Canvas { context, _ in flight(context, TabHop(from: tabs[from], to: tabs[tab]), time.date.timeIntervalSince(since)) }
+                }
+                .frame(width: geo.size.width, height: 320)
+                .position(x: geo.size.width / 2, y: geo.size.height / 2)
+            }
+        }
+        .onChange(of: tab) { before, _ in (from, since, isMoving) = (before, .now, true) }
+        .task(id: since) {
+            guard isMoving else { return }
+            try? await Task.sleep(for: .seconds(TabHop.lands + 0.55))
+            if !Task.isCancelled { isMoving = false }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
 
     private func flight(_ context: GraphicsContext, _ hop: TabHop, _ gone: Double) {
         let comet = NeonComet(.comet), part = gone / TabHop.lands, high = 160.0

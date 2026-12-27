@@ -689,6 +689,11 @@ final class DawnlineUITests: XCTestCase {
         app.buttons["Journey"].tap()
         XCTAssertTrue(app.staticTexts["level"].waitForExistence(timeout: 5))
         shot("W8 journey")
+        for level in ["7", "24", "44", "50"] {
+            launch("-living", "-journey", "-level", level)
+            XCTAssertTrue(app.staticTexts["level"].waitForExistence(timeout: 10))
+            shot("W8 journey at level \(level)")
+        }
         launch("-living", "-quickPage", "-timers", "-corners", "round")
         XCTAssertTrue(app.buttons["addButton"].waitForExistence(timeout: 10))
         shot("W9 quick")
