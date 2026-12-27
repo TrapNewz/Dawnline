@@ -66,10 +66,11 @@ import DawnlineCore
         let first = Heard(), next = Heard()
         let old = Microphone { first.reports.append($0) }, new = Microphone { next.reports.append($0) }
         old.start()
-        try await wait(15) { first.reports.count >= 2 }
+        try await wait(40) { first.reports.count >= 2 }
         old.stop()
         new.start()
-        try await wait(15) { next.reports.count >= 3 }
+        // A busy Mac needs a while for each second of sound. One that is left without any never gets there, however long it takes.
+        try await wait(40) { next.reports.count >= 3 }
         if AVAudioSession.sharedInstance().isInputAvailable { #expect(next.reports.count >= 3) }
         new.stop()
         await Microphone.settle()

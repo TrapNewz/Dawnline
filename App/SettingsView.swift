@@ -21,7 +21,7 @@ struct SettingsView: View {
                     row("Dock", "Your tab bar", "dock.rectangle", .blue, value: Text(model.data.dock.title)) { DockPage().closesSettings() }
                     row("Corners", "Cards and buttons", "rectangle.grid.1x2.fill", .pink, value: Text(model.data.corners.title)) { CornerPage().closesSettings() }
                     row("App icon", "On your Home Screen", "app.fill", .blue, value: Text((AppIcon.current ?? .dawn).title)) { AppIconPage().closesSettings() }
-                    row("Dynamic Island", "And on the Lock Screen", "platter.filled.top.iphone", .green, value: Text(model.data.live.showsTimers || model.data.live.showsLeft ? "On" : "Off")) { LivePage() }
+                    row("Island & widgets", "Dawnline outside of the app", "platter.filled.top.iphone", .green, value: Text(model.data.live.showsTimers || model.data.live.showsLeft ? "On" : "Off")) { LivePage() }
                 }
                 Section {
                     row("Connections", "Your other apps", "link", .violet, value: Text(connections)) { ConnectionsPage() }
@@ -193,6 +193,7 @@ private struct LivePage: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @State private var isBlocked = false
+    @State private var isCutOff = false
 
     var body: some View {
         PlainForm {
@@ -215,10 +216,51 @@ private struct LivePage: View {
             } footer: {
                 Text("How many of today's tasks are still open, while no timer runs.")
             }
+            Section {
+                WidgetPictures()
+                    .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
+            } header: {
+                Text("Widgets")
+            } footer: {
+                Text(isCutOff ? "Your widgets can't show anything yet. The way this copy of Dawnline was installed doesn't let the app share with them." : "Hold a free spot on your Home Screen, tap Edit, then Add Widget, and look for Dawnline. The rings also fit on your Lock Screen.")
+            }
         }
         .animation(.move(), value: isBlocked)
-        .task(id: scenePhase) { isBlocked = IslandKeeper.isBlocked }
-        .settingsPage("Dynamic Island")
+        .task(id: scenePhase) {
+            isBlocked = IslandKeeper.isBlocked
+            isCutOff = await RingKeeper.isCutOff()
+        }
+        .settingsPage("Island & widgets")
+    }
+}
+
+/// The widgets as they look with the theme that is on, with what they would show right now.
+private struct WidgetPictures: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 20)) { context in
+            let rings = model.data.rings(from: context.date, calendar: .current), moment = rings.moments[0]
+            let colours = RingColours(rings.theme.look(isDark: model.isDark), ink: rings.theme.ink, isDark: model.isDark)
+            VStack(spacing: 12) {
+                HStack(spacing: 12) {
+                    card(colours) { RoutineRing(moment: moment, now: context.date, colours: colours) }.aspectRatio(1, contentMode: .fit)
+                    card(colours) { TodoRing(count: moment.todo, colours: colours) }.aspectRatio(1, contentMode: .fit)
+                }
+                card(colours) { DayRings(moment: moment, now: context.date, colours: colours) { RingButtonLabel(button: $0, colours: colours) } }.frame(height: 158)
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.large)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Three widgets with rings for your routine, your to-dos and your water")
+        .accessibilityIdentifier("widgetPictures")
+    }
+
+    private func card(_ colours: RingColours, @ViewBuilder content: () -> some View) -> some View {
+        content()
+            .padding(14)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(LinearGradient(colors: colours.ground, startPoint: .top, endPoint: .bottom), in: .rect(cornerRadius: 22, style: .continuous))
     }
 }
 
