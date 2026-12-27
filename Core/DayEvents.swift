@@ -71,7 +71,7 @@ extension AppData {
                 guard let start = start(of: routine, on: day, calendar: calendar) else { continue }
                 let tasks = tasks(in: routine.id, on: day, calendar: calendar)
                 events.append(OwnEvent(link: "\(OwnEvent.scheme)routine/\(date.year ?? 0)-\(date.month ?? 0)-\(date.day ?? 0)" + (routine.isFirst ? "" : "/\(routine.id.uuidString)"),
-                                       title: hasSeveral ? routine.fullName : usesProfiles ? "\(profile.name) routine" : "Morning routine",
+                                       title: hasSeveral || !usesProfiles ? routine.fullName : "\(profile.name) routine",
                                        notes: tasks.map { "\($0.name), \($0.lengthText)" }.joined(separator: "\n"), start: start,
                                        end: start.addingTimeInterval(duration(of: tasks)), isAllDay: false))
             }

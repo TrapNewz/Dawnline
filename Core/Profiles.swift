@@ -110,6 +110,8 @@ extension AppData {
         let gone = Set([id] + moreRoutines.filter { $0.profile == id }.map(\.id))
         tasks.removeAll { $0.profileID.map(gone.contains) ?? false }
         moreRoutines.removeAll { gone.contains($0.id) }
+        routineStarts.removeAll { gone.contains($0.routine) }
+        routineResults.removeAll { gone.contains($0.profile) }
         profiles.removeAll { $0.id == id }
         profileDays = profileDays.filter { $0.value != id }
         if currentProfile == id { currentProfile = nil }

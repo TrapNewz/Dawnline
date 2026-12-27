@@ -54,10 +54,25 @@ import DawnlineCore
         if hasOne { #expect(heard.reports.count >= 4 && heard.reports.allSatisfy { $0.names.count > 100 }) }
         ear.stop()
         // One can still be on its way.
+        await Microphone.settle()
         try await Task.sleep(for: .milliseconds(500))
         let last = heard.reports.count
         try await Task.sleep(for: .seconds(3))
         #expect(heard.reports.count == last, "nobody listens any more")
+    }
+
+    /// Someone pauses, and goes on right away: the next one opens while the last one is still closing. It must not be left without sound.
+    @Test func theNextOneHearsToo() async throws {
+        let first = Heard(), next = Heard()
+        let old = Microphone { first.reports.append($0) }, new = Microphone { next.reports.append($0) }
+        old.start()
+        try await wait(15) { first.reports.count >= 2 }
+        old.stop()
+        new.start()
+        try await wait(15) { next.reports.count >= 3 }
+        if AVAudioSession.sharedInstance().isInputAvailable { #expect(next.reports.count >= 3) }
+        new.stop()
+        await Microphone.settle()
     }
 
     /// The real microphone, opened and closed at the worst moments. iOS ends an app that does this without care.
@@ -75,6 +90,8 @@ import DawnlineCore
             try await Task.sleep(for: .milliseconds(turn % 3 == 0 ? 1500 : 50))
             ear.stop()
         }
+        // Until the last one is closed. Before, this test was over while iOS was still busy with it, and what went wrong hit another test.
+        await Microphone.settle()
         try await Task.sleep(for: .milliseconds(500))
     }
 }

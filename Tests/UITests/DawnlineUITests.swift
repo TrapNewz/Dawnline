@@ -1120,6 +1120,8 @@ final class DawnlineUITests: XCTestCase {
                 XCTAssertTrue(opens(tab), "\(tab) in \(style)")
             }
             XCTAssertTrue(app.buttons["Routine"].isHittable && app.buttons["Journey"].isHittable && app.buttons["addButton"].isHittable)
+            XCTAssertTrue(app.buttons["Quick"].exists, "it keeps its name while something runs")
+            XCTAssertTrue((app.buttons["Quick"].value as? String)?.contains(":") ?? false, "and says how long that still takes")
             let from = app.buttons["To-do"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), to = app.buttons["Journey"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.1)
             for _ in 0..<10 where !app.buttons["Journey"].firstMatch.isSelected { Thread.sleep(forTimeInterval: 0.3) }
@@ -1229,7 +1231,6 @@ final class DawnlineUITests: XCTestCase {
         app.buttons["Routine"].tap()
         openSettings("Theme")
         XCTAssertTrue(app.buttons["look ink"].isSelected)
-        XCTAssertFalse(app.sliders["glass"].exists, "the lines have no glass")
         shot("I4 theme")
         app.buttons["tone gold"].tap()
         XCTAssertTrue(app.buttons["tone gold"].isSelected)
@@ -1327,20 +1328,34 @@ final class DawnlineUITests: XCTestCase {
         shot("T4 it goes on in the routine")
     }
 
+    /// The lines have no glass, so its section is not on the page. The one before it is the last.
+    private func noGlass() {
+        reach(app.sliders["dockClear"].firstMatch)
+        app.swipeUp()
+        XCTAssertFalse(app.sliders["glass"].exists, "the lines have no glass")
+    }
+
     /// Original by day, Lines once the sun has set.
     func testLinesAtNight() {
         launch("-atNight", "-hour", "13", "-corners", "round")
         openSettings("Theme")
         XCTAssertTrue(app.buttons["look dawn"].isSelected)
         XCTAssertEqual(app.switches["linesAtNight"].firstMatch.value as? String, "1")
-        XCTAssertTrue(app.sliders["glass"].exists, "by day it is Original, with its glass")
         shot("I11 lines at night, by day")
+        app.navigationBars["Theme"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Theme"].waitForNonExistence(timeout: 5))
+        openSettings("Dock")
+        reach(app.sliders["glass"].firstMatch)
+        XCTAssertTrue(app.sliders["glass"].exists, "by day it is Original, with its glass")
         launch("-atNight", "-hour", "22", "-corners", "round")
         XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 10))
         shot("I12 the same at night")
         openSettings("Theme")
-        XCTAssertFalse(app.sliders["glass"].exists)
         shot("I13 its page at night")
+        app.navigationBars["Theme"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Theme"].waitForNonExistence(timeout: 5))
+        openSettings("Dock")
+        noGlass()
     }
 
     /// Filmed: the button that turns into a line, the ink that rises, Done, the cooldown, the hopping dot, and the drop when another theme is chosen.
@@ -2666,6 +2681,56 @@ final class DawnlineUITests: XCTestCase {
     }
 
     /// Each new routine is the one that is shown, in the row over Start as well as in the list. Once, the row kept the name of the old one.
+    /// The second half of a double tap comes while a page closes.
+    func testADoubleTapSavesOnlyOne() {
+        launch("-todo", "-sorted")
+        app.buttons["addButton"].tap()
+        let name = app.descendants(matching: .any)["nameField"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Water the plants twice")
+        app.buttons["save"].doubleTap()
+        XCTAssertTrue(app.buttons["save"].waitForNonExistence(timeout: 8))
+        let rows = app.buttons.matching(NSPredicate(format: "label == 'Mark Water the plants twice done'"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(rows.count, 1)
+        app.buttons["Routine"].firstMatch.tap()
+        let add = app.buttons["addRoutine"].firstMatch
+        reach(add)
+        add.tap()
+        app.buttons["start Wind down"].tap()
+        XCTAssertTrue(app.buttons["save"].waitForExistence(timeout: 5))
+        app.buttons["save"].doubleTap()
+        opensRoutines()
+        XCTAssertTrue(app.buttons["routine Wind down"].exists)
+        XCTAssertFalse(app.buttons["routine Wind down 2"].exists)
+    }
+
+    func testSwitchingAutomatically() {
+        launch("-routines", "-learned")
+        openSettings("Routine", "Switch automatically")
+        XCTAssertTrue(app.buttons["switching byTime"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["switching byTime"].isSelected, "as it always was")
+        let evening = app.descendants(matching: .any)["comes up Evening"].firstMatch
+        XCTAssertTrue(evening.label.contains("Starts at"), evening.label)
+        shot("S0 by start time")
+        app.buttons["switching smart"].tap()
+        for _ in 0..<10 where !evening.label.contains("Usually at") { Thread.sleep(forTimeInterval: 0.3) }
+        XCTAssertTrue(evening.label.contains("Usually at"), evening.label)
+        shot("S1 smart")
+        app.buttons["switching off"].tap()
+        XCTAssertTrue(evening.waitForNonExistence(timeout: 5), "nothing comes up by itself")
+        shot("S2 off")
+        app.navigationBars["Switch automatically"].buttons["Done"].tap()
+        // With Off, a pick is all that counts, whatever time it is.
+        opensRoutines()
+        app.buttons["routine Evening"].tap()
+        XCTAssertTrue(switcher.waitForExistence(timeout: 5))
+        for _ in 0..<10 where switcher.value as? String != "Evening" { Thread.sleep(forTimeInterval: 0.3) }
+        XCTAssertEqual(switcher.value as? String, "Evening")
+        shot("S3 picked by hand")
+    }
+
     func testANewRoutineIsShownAtOnce() {
         launch()
         for (name, first) in [("Wind down", "Tidy up"), ("Study session", "Tidy the desk"), ("Tidy home", "Make the bed"), ("Calm morning", "Make tea")] {
@@ -3319,7 +3384,11 @@ final class DawnlineUITests: XCTestCase {
         done.tap()
         // It closes by itself after a while.
         let next = board.buttons["Start now"].firstMatch
-        for _ in 0..<3 where !next.waitForExistence(timeout: patience / 3) { openIsland() }
+        for _ in 0..<3 where !next.waitForExistence(timeout: patience / 3) {
+            openIsland()
+            // iOS stops the drawing after eleven seconds, and on a busy Mac it then keeps the old picture. The same button is still there, and with another tap the app sends the new state again.
+            if done.waitForExistence(timeout: 5), !next.exists { done.tap() }
+        }
         XCTAssertTrue(next.waitForExistence(timeout: 15), "the cooldown has begun")
         screen("X5 cooldown")
         app.activate()

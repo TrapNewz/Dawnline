@@ -168,6 +168,7 @@ private struct RoutineSettings: View {
                 PushRow { DayRoutineList().closesSettings() } label: {
                     if model.hasSeveralRoutines { LabeledContent("Routines", value: "\(model.todaysRoutines.count)") } else { Text("Routines") }
                 }
+                PushRow { SwitchingPage().closesSettings() } label: { LabeledContent("Switch automatically") { Text(model.data.switching.title) } }
                 PushRow { ProfileList().closesSettings() } label: {
                     // With an empty value VoiceOver would have no name for the row.
                     if model.data.usesProfiles { LabeledContent("Profiles", value: model.todaysProfile.name) } else { Text("Profiles") }
