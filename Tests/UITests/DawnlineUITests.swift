@@ -1120,6 +1120,8 @@ final class DawnlineUITests: XCTestCase {
                 XCTAssertTrue(opens(tab), "\(tab) in \(style)")
             }
             XCTAssertTrue(app.buttons["Routine"].isHittable && app.buttons["Journey"].isHittable && app.buttons["addButton"].isHittable)
+            XCTAssertTrue(app.buttons["Quick"].exists, "it keeps its name while something runs")
+            XCTAssertTrue((app.buttons["Quick"].value as? String)?.contains(":") ?? false, "and says how long that still takes")
             let from = app.buttons["To-do"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), to = app.buttons["Journey"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.1)
             for _ in 0..<10 where !app.buttons["Journey"].firstMatch.isSelected { Thread.sleep(forTimeInterval: 0.3) }
@@ -2666,6 +2668,31 @@ final class DawnlineUITests: XCTestCase {
     }
 
     /// Each new routine is the one that is shown, in the row over Start as well as in the list. Once, the row kept the name of the old one.
+    /// The second half of a double tap comes while a page closes.
+    func testADoubleTapSavesOnlyOne() {
+        launch("-todo", "-sorted")
+        app.buttons["addButton"].tap()
+        let name = app.descendants(matching: .any)["nameField"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Water the plants twice")
+        app.buttons["save"].doubleTap()
+        XCTAssertTrue(app.buttons["save"].waitForNonExistence(timeout: 8))
+        let rows = app.buttons.matching(NSPredicate(format: "label == 'Mark Water the plants twice done'"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(rows.count, 1)
+        app.buttons["Routine"].firstMatch.tap()
+        let add = app.buttons["addRoutine"].firstMatch
+        reach(add)
+        add.tap()
+        app.buttons["start Wind down"].tap()
+        XCTAssertTrue(app.buttons["save"].waitForExistence(timeout: 5))
+        app.buttons["save"].doubleTap()
+        opensRoutines()
+        XCTAssertTrue(app.buttons["routine Wind down"].exists)
+        XCTAssertFalse(app.buttons["routine Wind down 2"].exists)
+    }
+
     func testSwitchingAutomatically() {
         launch("-routines", "-learned")
         openSettings("Routine", "Switch automatically")

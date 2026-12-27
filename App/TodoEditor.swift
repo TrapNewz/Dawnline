@@ -285,7 +285,8 @@ struct TodoEditor: View {
         switch kind {
         case .todo:
             let date = hasDate ? (hasTime ? due : model.calendar.startOfDay(for: due)) : nil
-            var saved = item ?? TodoItem(title: trimmed)
+            // As it is by now: it may have been ticked in Obsidian or Reminders while this page was open.
+            var saved = item.flatMap { old in model.data.todos.first { $0.id == old.id } } ?? item ?? TodoItem(title: trimmed)
             saved.title = trimmed
             saved.notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
             saved.symbol = icon.symbol
@@ -307,7 +308,7 @@ struct TodoEditor: View {
             saved.isOpen = list?.isOpen ?? true
             withAnimation(Motion.behindSheet) { model.saveList(saved) }
         case .folder:
-            var saved = folder ?? TodoFolder(name: trimmed)
+            var saved = folder.flatMap { old in model.data.folders.first { $0.id == old.id } } ?? folder ?? TodoFolder(name: trimmed)
             saved.name = trimmed
             saved.symbol = icon.symbol
             saved.tint = tint

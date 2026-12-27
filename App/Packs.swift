@@ -441,6 +441,8 @@ private struct AddPackPage: View {
     @State private var replaces = false
     @State private var usesTimes = false
     @State private var confirmsReplace = false
+    /// A double tap adds it only once.
+    @State private var isAdded = false
 
     private var picked: [Pack.Routine] { pack.routines.indices.filter(chosen.contains).map { pack.routines[$0] } }
     /// Several routines in one would make a very long morning, so each one stays on its own.
@@ -559,6 +561,8 @@ private struct AddPackPage: View {
     }
 
     private func add() {
+        guard !isAdded else { return }
+        isAdded = true
         let new: PackTarget = switch place {
         case .newRoutine: .newRoutines(in: model.todaysProfile.id, withTimes: usesTimes)
         case .newProfile: .newProfiles(withTimes: usesTimes)
