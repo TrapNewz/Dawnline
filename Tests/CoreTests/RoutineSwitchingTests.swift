@@ -73,6 +73,38 @@ private func sample(_ switching: RoutineSwitching = .smart) -> (data: AppData, g
         #expect(shown(data, at(9, 30, day: 13)) == gym && shown(data, at(9, 30, day: 14)) == main)
     }
 
+    @Test func anEveningAfterMidnightDoesNotComeUpAtBreakfast() {
+        var (data, _, evening) = sample()
+        start(&data, evening, at(0, 30, day: 2), at(0, 40, day: 3), at(0, 20, day: 4))
+        #expect(data.usualStart(of: data.routine(evening), isWeekend: false) == 30)
+        done(&data, main, at: at(7, 30, day: 8))
+        #expect(shown(data, at(8, day: 8)) != evening && shown(data, at(23, 10, day: 8)) == evening)
+        #expect(data.comesUp(data.routine(evening), on: at(8, day: 8), calendar: calendar) == 22 * 60 + 59)
+        // Someone who bakes bread gets up that early.
+        var early = AppData(tasks: [RoutineTask(name: "Knead", symbol: "s", minutes: 5)])
+        early.switching = .smart
+        for day in 1...3 { early.noteStart(of: main, at: at(3, 30, day: day), calendar: calendar) }
+        #expect(early.comesUp(early.routine(main), on: at(3, day: 4), calendar: calendar) == 150)
+    }
+
+    @Test func withOffNothingGoesByTheTime() {
+        var (data, gym, evening) = sample(.byTime)
+        data.setSwitching(.off, at: at(17, day: 1), calendar: calendar)
+        data.pick(gym, at: at(17, day: 1), calendar: calendar)
+        data.removeRoutine(gym)
+        #expect(shown(data, at(8, day: 2)) == main && shown(data, at(21, day: 2)) == main, "the one that was picked is gone, and the evening still doesn't push in")
+        #expect(data.routineForNow(at: at(21, day: 2), calendar: calendar).id == evening, "what starts by itself still goes by the time")
+    }
+
+    @Test func aProfileTakesItsHabitsAlong() {
+        var (data, _, _) = sample()
+        let work = RoutineProfile(name: "Work")
+        data.save(work)
+        start(&data, work.id, at(9, day: 1))
+        data.removeProfile(work.id)
+        #expect(data.routineStarts.isEmpty)
+    }
+
     @Test func onlyTheFirstStartOfADayCounts() {
         var (data, gym, _) = sample()
         start(&data, gym, at(17, day: 1), at(22, day: 1))
