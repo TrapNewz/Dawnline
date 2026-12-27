@@ -204,11 +204,15 @@ struct RingButtonLabel: View {
     let colours: RingColours
 
     var body: some View {
-        Label(title, systemImage: button == .done ? "checkmark" : "play.fill")
-            .font(.system(size: 14.5, weight: .semibold))
-            .foregroundStyle(colours.onButton)
-            .frame(maxWidth: .infinity, minHeight: 38)
-            .background(colours.button, in: .rect(cornerRadius: 13, style: .continuous))
+        // A label would be spread out by the lists in Settings.
+        HStack(spacing: 6) {
+            Image(systemName: button == .done ? "checkmark" : "play.fill").font(.system(size: 12.5, weight: .bold))
+            Text(title)
+        }
+        .font(.system(size: 14.5, weight: .semibold))
+        .foregroundStyle(colours.onButton)
+        .frame(maxWidth: .infinity, minHeight: 38)
+        .background(colours.button, in: .rect(cornerRadius: 13, style: .continuous))
     }
 
     private var title: LocalizedStringKey {

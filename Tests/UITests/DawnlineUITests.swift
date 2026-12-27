@@ -3461,8 +3461,21 @@ final class DawnlineUITests: XCTestCase {
         XCTAssertTrue(done.waitForExistence(timeout: 150), "it started without opening the app")
         Thread.sleep(forTimeInterval: 5)
         screen("Z5 running")
+        Thread.sleep(forTimeInterval: 20)
+        screen("Z6 twenty seconds later")
+        done.tap()
+        XCTAssertTrue(board.buttons["Start now"].firstMatch.waitForExistence(timeout: 150), "on to the cooldown")
+        Thread.sleep(forTimeInterval: 5)
+        screen("Z7 cooldown")
         app.activate()
-        XCTAssertTrue(app.buttons["done"].waitForExistence(timeout: 15), "and the app knows")
+        shows("Cooldown")
+        // The small one leads to its page.
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 2)
+        board.staticTexts["to-dos left"].firstMatch.tap()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+        shows("Today")
+        shot("Z8 opened from the widget")
     }
 
     private func addWidget(_ name: String) {
