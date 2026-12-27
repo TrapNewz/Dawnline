@@ -136,7 +136,7 @@ struct DayRoutineEditor: View {
                     .tile()
                     .transition(.settle(reduceMotion))
             }
-            Text(hasTime ? "A notification tells you when it starts, and the Routine page shows it by itself from an hour before." : "You start it whenever you like.")
+            Text(hasTime ? "You get a notification when it starts." : "You start it whenever you like.")
                 .font(.footnote).foregroundStyle(Palette.soft).contentTransition(.opacity).padding(.horizontal, 4)
         }
         .sensoryFeedback(.selection, trigger: [hasTime ? minutes : -1, isExact ? 1 : 0])

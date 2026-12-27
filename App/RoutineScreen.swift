@@ -575,7 +575,8 @@ private struct StartBottom: View {
                         withAnimation(.move(0.45, bounce: 0.12)) { isPicking = false }
                         model.show(routine.id)
                     }
-                    .transition(.settle(reduceMotion))
+                    // They go at once, or they would shine through under Start.
+                    .transition(.asymmetric(insertion: .settle(reduceMotion), removal: .opacity.animation(.easeOut(duration: 0.1))))
                 } else {
                     ZStack {
                         if tasks.isEmpty {

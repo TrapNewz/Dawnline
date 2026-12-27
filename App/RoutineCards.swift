@@ -55,7 +55,38 @@ struct CardGrid<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: spacing), count: typeSize.isAccessibilitySize ? 1 : 2), spacing: spacing) { content }
+        CardLayout(columns: typeSize.isAccessibilitySize ? 1 : 2, spacing: spacing) { content }
+    }
+}
+
+/// Columns of the same width, and in a row all are as high as the highest. All cards are there at once: a lazy grid only makes those on the screen,
+/// so VoiceOver would not find the others, and what lies below them would jump when they come.
+private struct CardLayout: Layout {
+    let columns: Int
+    let spacing: CGFloat
+
+    private func width(in total: CGFloat) -> CGFloat { max(0, (total - spacing * CGFloat(columns - 1)) / CGFloat(columns)) }
+
+    private func heights(_ subviews: Subviews, width: CGFloat) -> [CGFloat] {
+        stride(from: 0, to: subviews.count, by: columns).map { first in
+            subviews[first..<min(first + columns, subviews.count)].map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }.max() ?? 0
+        }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let total = proposal.width ?? 320, rows = heights(subviews, width: width(in: total))
+        return CGSize(width: total, height: rows.reduce(0, +) + spacing * CGFloat(max(0, rows.count - 1)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let width = width(in: bounds.width)
+        var y = bounds.minY
+        for (row, height) in heights(subviews, width: width).enumerated() {
+            for column in 0..<columns where row * columns + column < subviews.count {
+                subviews[row * columns + column].place(at: CGPoint(x: bounds.minX + CGFloat(column) * (width + spacing), y: y), anchor: .topLeading, proposal: ProposedViewSize(width: width, height: height))
+            }
+            y += height + spacing
+        }
     }
 }
 
@@ -65,6 +96,17 @@ struct RoutineCards: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Gets the one that was tapped.
     let choose: (DayRoutine) -> Void
+    /// It lights up before the cards go, so that everyone sees what was picked.
+    @State private var picked: UUID?
+
+    private func pick(_ routine: DayRoutine) {
+        guard picked == nil else { return }
+        withAnimation(.move(0.18)) { picked = routine.id }
+        Task {
+            if routine.id != model.todaysRoutine.id { try? await Task.sleep(for: .seconds(0.16)) }
+            choose(routine)
+        }
+    }
 
     var body: some View {
         let routines = model.todaysRoutines
@@ -80,14 +122,14 @@ struct RoutineCards: View {
         }
         .padding(8)
         .onCard()
-        .sensoryFeedback(.selection, trigger: model.todaysRoutine.id)
+        .sensoryFeedback(.selection, trigger: picked)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Routines of today")
     }
 
     private func card(_ routine: DayRoutine) -> some View {
-        let isChosen = routine.id == model.todaysRoutine.id, detail = model.detail(of: routine)
-        return Button { choose(routine) } label: { RoutineCard(symbol: routine.symbol, title: routine.name, detail: detail, kind: isChosen ? .chosen : .plain) }
+        let isChosen = routine.id == picked ?? model.todaysRoutine.id, detail = model.detail(of: routine)
+        return Button { pick(routine) } label: { RoutineCard(symbol: routine.symbol, title: routine.name, detail: detail, kind: isChosen ? .chosen : .plain) }
             .buttonStyle(.press(0.96))
             .accessibilityLabel(routine.name)
             .accessibilityValue(detail)
@@ -95,7 +137,7 @@ struct RoutineCards: View {
             .accessibilityAddTraits(isChosen ? .isSelected : [])
             .accessibilityIdentifier("routine \(routine.name)")
             .overlay(alignment: .topTrailing) {
-                if isChosen { pencil(routine) } else if model.isDone(routine) { tick }
+                if isChosen, picked == nil { pencil(routine) } else if !isChosen, model.isDone(routine) { tick }
             }
     }
 
@@ -147,7 +189,7 @@ struct RoutineCard: View {
         .lineLimit(1)
         .minimumScaleFactor(0.75)
         .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 122, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 122, maxHeight: .infinity, alignment: .leading)
         .background { back }
         .contentShape(.rect)
     }
@@ -182,12 +224,13 @@ struct RoutineBeginnings: View {
                 }
             }
             if mine.count == 1 {
-                Button { copy(mine[0]) } label: { row("doc.on.doc", "Copy \(mine[0].name)") }.buttonStyle(.press).accessibilityIdentifier("start copy")
+                Button { copy(mine[0]) } label: { row("doc.on.doc", "Copy \(mine[0].name)") }.buttonStyle(.press).arrives(3).accessibilityIdentifier("start copy")
             } else if mine.count > 1 {
                 Menu { ForEach(mine) { routine in Button(model.data.fullName(of: routine), systemImage: routine.symbol) { copy(routine) } } } label: { row("doc.on.doc", "Copy one of mine") }
+                    .arrives(3)
                     .accessibilityIdentifier("start copy")
             }
-            Button(action: empty) { row("plus", "Start empty") }.buttonStyle(.press).accessibilityIdentifier("start empty")
+            Button(action: empty) { row("plus", "Start empty") }.buttonStyle(.press).arrives(4).accessibilityIdentifier("start empty")
         }
     }
 

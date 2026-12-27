@@ -461,7 +461,11 @@ extension View {
     public func highPriorityGesture<G: Gesture>(_ g: G) -> some View { AnyV() }
     public func scrollTransition<V: VisualEffect>(axis: Axis? = nil, transition: @escaping @Sendable (EmptyVisualEffect, ScrollTransitionPhase) -> V) -> some View { AnyV() }
 }
-public protocol Layout {}
+public protocol Layout { typealias Subviews = LayoutSubviews }
+public struct ProposedViewSize: Equatable, Sendable { public var width: CGFloat?, height: CGFloat?; public init(width: CGFloat?, height: CGFloat?) { (self.width, self.height) = (width, height) } }
+public struct LayoutSubview { public func sizeThatFits(_ p: ProposedViewSize) -> CGSize { .zero }; public func place(at: CGPoint, anchor: UnitPoint = .topLeading, proposal: ProposedViewSize) {} }
+public struct LayoutSubviews: RandomAccessCollection { public var startIndex: Int { 0 }; public var endIndex: Int { 0 }; public subscript(i: Int) -> LayoutSubview { LayoutSubview() }; public subscript(b: Range<Int>) -> LayoutSubviews { self } }
+extension Layout { @MainActor public func callAsFunction<V: View>(@ViewBuilder _ content: () -> V) -> some View { AnyV() } }
 public struct HStackLayout: Layout { public init(alignment: VerticalAlignment = .center, spacing: CGFloat? = nil) {} }
 public struct VStackLayout: Layout { public init(alignment: HorizontalAlignment = .center, spacing: CGFloat? = nil) {} }
 public struct AnyLayout: Layout { public init<L: Layout>(_ l: L) {}; @MainActor public func callAsFunction<V: View>(@ViewBuilder _ content: () -> V) -> some View { AnyV() } }
