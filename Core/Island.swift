@@ -10,8 +10,12 @@ public struct LiveSettings: Codable, Equatable, Sendable {
     public init(showsTimers: Bool = true, showsLeft: Bool = false) { (self.showsTimers, self.showsLeft) = (showsTimers, showsLeft) }
 }
 
-/// The buttons in the Dynamic Island and on the Lock Screen.
-public enum IslandButton: String, CaseIterable, Sendable { case done, pause, resume, next, more, use, keep }
+/// The buttons in the Dynamic Island, on the Lock Screen and in the widgets.
+public enum IslandButton: String, CaseIterable, Sendable {
+    case done, pause, resume, next, more, use, keep
+    /// Only in the widgets: nothing runs yet. The app does it, because it knows which routine it is.
+    case start
+}
 
 /// What the Dynamic Island and the Lock Screen show while Dawnline is closed.
 /// Nobody can change it while the app sleeps, so everything that follows by the clock is in here with its times.
@@ -116,7 +120,7 @@ extension AppData {
             case .resume: run.resume(at: now)
             // Never past a task that has already started by itself.
             case .next: if run.isResting { run.startNext(after: subject ?? run.current.id, at: now) }
-            case .more, .use, .keep: break
+            case .more, .use, .keep, .start: break
             }
             self.run = run
         } else if track != nil {
@@ -124,25 +128,29 @@ extension AppData {
             case .done: finishTrack(now: now)
             case .use: answerTrack(uses: true, now: now)
             case .keep: answerTrack(uses: false, now: now)
-            case .pause, .resume, .next, .more: break
+            case .pause, .resume, .next, .more, .start: break
             }
         } else if let task = subject ?? nextQuick(at: now)?.id {
             switch button {
             // It also lands in the history.
             case .done: finishQuick(task, now: now)
             case .more: extendQuick(task, byMinutes: 5, now: now)
-            case .pause, .resume, .next, .use, .keep: break
+            case .pause, .resume, .next, .use, .keep, .start: break
             }
         }
     }
 
-    private func left(at now: Date, calendar: Calendar) -> Island? {
-        let today = calendar.startOfDay(for: now)
-        guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) else { return nil }
+    /// What is open today, the most pressing first, and how many are done.
+    func todoCount(at now: Date, calendar: Calendar) -> (open: [TodoItem], done: Int) {
+        let today = calendar.startOfDay(for: now), tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? today
         // What is meant for today or an earlier day. One without a date only counts where the page shows it on top: outside of any folder. What is in lists does not count.
         let open = todos.filter { !$0.isDone && ($0.due.map { $0 < tomorrow } ?? ($0.folderID == nil)) }.sorted(by: TodoSections.order)
-        guard let first = open.first else { return nil }
-        let done = todos.count { $0.completedAt.map { $0 >= today && $0 < tomorrow } ?? false }
+        return (open, todos.count { $0.completedAt.map { $0 >= today && $0 < tomorrow } ?? false })
+    }
+
+    private func left(at now: Date, calendar: Calendar) -> Island? {
+        let today = calendar.startOfDay(for: now), (open, done) = todoCount(at: now, calendar: calendar)
+        guard let first = open.first, let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) else { return nil }
         return Island(kind: .left(open.count, done: done), now: .init(name: first.title, symbol: first.symbol, start: today, end: tomorrow))
     }
 }
