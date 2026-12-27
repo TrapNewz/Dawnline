@@ -328,6 +328,7 @@ struct DockBar: View {
         let style = model.data.dock, tab = model.page.rawValue, extras = model.showsBin ? 2.0 : 1, layout = DockFace.rest(style, tab: tab, room: room, names: names, extras: extras)
         return DockFace(style: style, motion: model.data.dockMotion, tab: tab, room: room, titles: titles, names: names, busy: busy, extras: extras, press: press, finger: finger, isCalm: reduceMotion || TestSupport.isCalm)
             .overlay(alignment: .topLeading) { buttons(layout, titles) }
+            .overlay(alignment: .topTrailing) { ends(layout) }
             .animation(.move(0.4), value: extras)
             .simultaneousGesture(slide(layout, isIcons: style == .icons))
             // iOS can take the finger away without saying that the gesture ended.
@@ -335,8 +336,7 @@ struct DockBar: View {
     }
 
     private func buttons(_ layout: DockLayout, _ titles: [String]) -> some View {
-        let adds = model.adds
-        return ZStack(alignment: .topLeading) {
+        ZStack(alignment: .topLeading) {
             ForEach(AppModel.Page.allCases, id: \.self) { page in
                 let place = page.rawValue, on = model.page == page
                 Button { go(to: page) } label: { Color.clear.frame(width: layout.widths[place] + 3, height: 66).contentShape(.rect) }
@@ -346,7 +346,14 @@ struct DockBar: View {
                     .sensoryFeedback(.selection, trigger: on)
                     .offset(x: layout.lefts[place] - 1.5)
             }
-            BinButton().scaleEffect(0.84).frame(width: 42, height: 66).offset(x: layout.bin - 21)
+        }
+    }
+
+    /// The bin and the plus hang on the right edge. So they go with it while a tab with a longer name opens.
+    private func ends(_ layout: DockLayout) -> some View {
+        let adds = model.adds
+        return ZStack(alignment: .topTrailing) {
+            BinButton().scaleEffect(0.84).frame(width: 42, height: 66).offset(x: layout.bin + 21 - layout.width)
             Button { model.sheet = adds.sheet } label: {
                 Image(systemName: "plus").font(.system(size: 23, weight: .semibold)).foregroundStyle(Palette.tick).leaps().frame(width: 44, height: 66).contentShape(.rect)
             }
@@ -354,7 +361,7 @@ struct DockBar: View {
             .opensPage(adds.sheet.id, radius: 20)
             .accessibilityLabel(adds.label)
             .accessibilityIdentifier("addButton")
-            .offset(x: layout.plus - 22)
+            .offset(x: layout.plus + 22 - layout.width)
         }
     }
 
