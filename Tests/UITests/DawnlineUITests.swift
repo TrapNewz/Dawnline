@@ -2715,8 +2715,8 @@ final class DawnlineUITests: XCTestCase {
         XCTAssertTrue(evening.label.contains("Starts at"), evening.label)
         shot("S0 by start time")
         app.buttons["switching smart"].tap()
-        for _ in 0..<10 where !evening.label.contains("You usually start") { Thread.sleep(forTimeInterval: 0.3) }
-        XCTAssertTrue(evening.label.contains("You usually start"), evening.label)
+        for _ in 0..<10 where !evening.label.contains("Usually at") { Thread.sleep(forTimeInterval: 0.3) }
+        XCTAssertTrue(evening.label.contains("Usually at"), evening.label)
         shot("S1 smart")
         app.buttons["switching off"].tap()
         XCTAssertTrue(evening.waitForNonExistence(timeout: 5), "nothing comes up by itself")
