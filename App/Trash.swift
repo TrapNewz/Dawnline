@@ -170,6 +170,7 @@ private struct BinBody: Shape {
 
 /// The bin in the bottom bar. Its place is always kept, so a flight knows where to land the first time too.
 struct BinButton: View {
+    @Environment(\.corners) private var corners
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -184,8 +185,8 @@ struct BinButton: View {
         }
         .tapStyle(0.94)
         // In Ink it is only the bin itself.
-        .modifier(RoundGlass())
-        .opensPage("bin", radius: 26)
+        .modifier(BinGround())
+        .opensPage("bin", radius: CGFloat(corners.square(52).radiusBehind))
         .keyframeAnimator(initialValue: 1.0, trigger: trash.landings) { bin, squeeze in
             bin.scaleEffect(x: 2 - squeeze, y: squeeze, anchor: .bottom)
         } keyframes: { _ in
@@ -205,6 +206,13 @@ struct BinButton: View {
         .accessibilityIdentifier("bin")
         .sensoryFeedback(.impact(weight: .medium), trigger: trash.landings)
     }
+}
+
+/// Glass with the corners of the plus beside it, but in Ink only the symbol.
+private struct BinGround: ViewModifier {
+    @Environment(\.corners) private var corners
+
+    func body(content: Content) -> some View { if Appearance.shared.isInk { content } else { content.onGlass(in: CornerShape(corners.square(52))) } }
 }
 
 /// Round glass, but in Ink only the symbol.

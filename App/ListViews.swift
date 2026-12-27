@@ -51,7 +51,7 @@ struct ListGroup: View {
             Menu { menu } label: { OptionsDots() }.accessibilityLabel("Options for \(list.name)")
         }
         .padding(.vertical, isInside ? 5 : 9)
-        .background(Palette.card(Palette.tile, on: ground))
+        .coversRows(on: ground)
         .contextMenu { menu }
         .opensPage(list.id.uuidString, radius: 16)
         .tracksPlace(of: list.id, in: model.trash)

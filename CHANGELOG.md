@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.3.1
+
+- Fixed: when you moved a task in your routine and let go, it jumped back to its old place for a moment. It now glides to its new place, in every theme.
+- On a wallpaper, the task you move is solid while you hold it, and nothing dark opens up where it was.
+- The tab bar, the mark of the chosen tab and the bin follow your corner style, like cards and buttons do.
+
+## 3.3.0
+
+- Living, a new theme: four wallpapers that move lie behind the app. A street after the rain, a lake under the moon, a bridge and a planet with rings. Every five minutes the next one spreads over the screen, and each tab has its own.
+- Its cards are windows of glass that blur what lies behind them, in solid colours. The strong colour comes with the wallpaper, and everything glides into it.
+- While a task runs, the frame around it is its timer. With Expressive animations it runs as a wave.
+- A comet of its own for every stage: a cut stone with streams of light, thin rings and little sparks. It shoots in on the Journey page, and a small one jumps from tab to tab.
+
 ## 3.2.0
 
 - Animations: choose how everything moves under Settings > Animations. It works with every theme and every corner style, and each choice shows itself in a small picture.

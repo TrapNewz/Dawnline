@@ -87,4 +87,16 @@ import Testing
         json["corners"] = nil
         #expect(try JSONDecoder().decode(AppData.self, from: JSONSerialization.data(withJSONObject: json)).corners == .smooth)
     }
+
+    /// The mark of the chosen tab runs along the bar, equally far from it on every side, and every style can be told from the others.
+    @Test(arguments: CornerStyle.allCases) func theTabsFollowTheCorners(style: CornerStyle) {
+        let bar = style.tabBar, mark = style.tabMark, step = bar.bend == .cut ? 0.586 : 1
+        #expect(bar == style.button(height: 60) && mark.bend == bar.bend)
+        for (outer, inner) in [(bar.topLeading, mark.topLeading), (bar.topTrailing, mark.topTrailing), (bar.bottomTrailing, mark.bottomTrailing), (bar.bottomLeading, mark.bottomLeading)] {
+            #expect(inner >= 0 && abs(outer - inner - 4 * step) < 0.001)
+        }
+        #expect(Corners(all: 2, bend: .round).inside(4) == Corners(all: 0, bend: .round))
+    }
+
+    @Test func aRoundBarIsRoundAtItsEnds() { #expect(CornerStyle.round.tabBar.topLeading == 30 && CornerStyle.round.tabMark.topLeading == 26 && CornerStyle.crisp.tabBar.topLeading < 11) }
 }

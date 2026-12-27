@@ -48,7 +48,9 @@ struct Badge: View {
     }
 
     private var coloured: some View {
-        Image(systemName: symbol)
+        // Between living wallpapers it is solid, and its symbol dark.
+        let tint = Appearance.shared.isLiving ? Tint.allCases.first { $0.fill == self.fill } : nil, fill = tint?.solid ?? self.fill, ink = tint == nil ? self.ink : Palette.onTick
+        return Image(systemName: symbol)
             .font(.system(size: size * 0.42, weight: .medium))
             .foregroundStyle(ink)
             .contentTransition(.symbolEffect(.replace))
@@ -87,7 +89,7 @@ extension View {
     }
 
     func sectionTitle() -> some View {
-        font(.title3.weight(.semibold)).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+        font(.title3.weight(.semibold)).foregroundStyle(Palette.ink).readsOnWallpaper().accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -106,7 +108,8 @@ private struct PageOrigin: ViewModifier {
             if let space {
                 // Not quite clear: iOS doesn't find an empty view, and lets the page grow out of the middle of the screen.
                 // In the colour of the page, so that nothing of it shows.
-                let radius = radius ?? CGFloat(corners.card().radiusBehind), fill = Palette.card(fill, on: ground)
+                // Behind glass every colour would be seen.
+                let radius = radius ?? CGFloat(corners.card().radiusBehind), fill = ground == .wallpaper ? Palette.page.opacity(0.01) : Palette.card(fill, on: ground)
                 Palette.page.opacity(0.01).matchedTransitionSource(id: id, in: space) { $0.background(fill).clipShape(.rect(cornerRadius: radius)) }
             }
         }
@@ -147,7 +150,7 @@ struct BoxTick: View {
             box.strokeBorder(on ? tint.ink : Palette.quietInk.opacity(Appearance.shared.isInk ? 1 : 0.6), lineWidth: Appearance.shared.isInk ? 1.5 : 2)
             box.fill(tint.ink).scaleEffect(on ? 1 : 0.2).opacity(on ? 1 : 0)
             if Appearance.shared.motion.isExpressive { Sparks(on: on, colour: tint.ink) }
-            Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Appearance.shared.isInk ? Palette.onTick : tint.fill).opacity(on ? 1 : 0)
+            Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Appearance.shared.hasStrongButtons ? Palette.onTick : tint.fill).opacity(on ? 1 : 0)
         }
         .frame(width: 24, height: 24)
         .animation(.move(0.35, bounce: 0.4), value: on)
@@ -228,7 +231,7 @@ struct CardChip: View {
         .padding(.leading, fills ? 4 : 13)
         .padding(.trailing, fills ? 4 : 16)
         .frame(maxWidth: fills ? .infinity : nil, minHeight: 38)
-        .background(Palette.card(Palette.quiet, on: ground), in: CornerShape(shape))
+        .lies(on: ground, fill: Palette.quiet, in: CornerShape(shape))
         .background { if let page { Color.clear.opensPage(page, radius: CGFloat(shape.radiusBehind), fill: Palette.quiet) } }
         // As high as a finger needs.
         .padding(.vertical, 3)

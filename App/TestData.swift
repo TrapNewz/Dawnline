@@ -130,6 +130,7 @@ extension TestSupport {
 
         if arguments.contains("-classic") { data.look = .classic }
         if arguments.contains("-ink") { data.look = .ink }
+        if arguments.contains("-living") { data.look = .living }
         if arguments.contains("-atNight") { data.linesAtNight = true }
         if arguments.contains("-gold") { (data.look, data.inkTone) = (.ink, .gold) }
         // "-glass 1" starts with dark glass, "-glass -1" with clear glass.
