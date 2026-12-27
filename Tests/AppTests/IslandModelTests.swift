@@ -65,8 +65,15 @@ import Testing
         model.startRoutine()
         #expect(try await shows([.task]))
         #expect(live().map(\.now.name) == ["Shower"])
+        let old = try #require(live().first), shower = try #require(model.run?.current.id)
         await model.press(.done, on: nil)
         #expect(try await shows([.cooldown]))
+        // iOS still has the old picture, and someone taps Done on it once more.
+        await Activity<IslandActivity>.activities.first?.update(ActivityContent(state: old, staleDate: nil))
+        #expect(try await shows([.task]))
+        await model.press(.done, on: shower)
+        #expect(try await shows([.cooldown]))
+        #expect(model.run?.finished.count == 1)
         // Everything done: it leaves the island.
         await model.press(.next, on: nil)
         await model.press(.done, on: nil)

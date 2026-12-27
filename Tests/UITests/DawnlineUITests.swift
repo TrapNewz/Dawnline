@@ -3386,7 +3386,7 @@ final class DawnlineUITests: XCTestCase {
         let next = board.buttons["Start now"].firstMatch
         for _ in 0..<3 where !next.waitForExistence(timeout: patience / 3) {
             openIsland()
-            // A busy Mac can drop a tap before the app hears of it. Then the same button is still there, and someone would tap again.
+            // iOS stops the drawing after eleven seconds, and on a busy Mac it then keeps the old picture. The same button is still there, and with another tap the app sends the new state again.
             if done.waitForExistence(timeout: 5), !next.exists { done.tap() }
         }
         XCTAssertTrue(next.waitForExistence(timeout: 15), "the cooldown has begun")
