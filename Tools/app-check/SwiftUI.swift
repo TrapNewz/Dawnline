@@ -33,8 +33,11 @@ public struct Animation: Sendable {
     public static let smooth = Self(); public static func smooth(duration: Double = 0.5, extraBounce: Double = 0) -> Self { Self() }
     public static func spring(duration: Double = 0.5, bounce: Double = 0) -> Self { Self() }; public static func easeInOut(duration: Double) -> Self { Self() }; public static func snappy(duration: Double) -> Self { Self() }
 }
-public struct Transaction { public var animation: Animation? }
+public struct Transaction { public var animation: Animation? ; public init() {} ; public var disablesAnimations = false }
+@discardableResult public func withTransaction<R>(_ t: Transaction, _ body: () throws -> R) rethrows -> R { try body() }
 @discardableResult public func withAnimation<R>(_ a: Animation? = nil, _ body: () throws -> R) rethrows -> R { try body() }
+public struct AnimationCompletionCriteria { public static let removed = Self(), logicallyComplete = Self() }
+@discardableResult public func withAnimation<R>(_ a: Animation? = nil, completionCriteria: AnimationCompletionCriteria = .logicallyComplete, _ body: () throws -> R, completion: @escaping () -> Void) rethrows -> R { try body() }
 public struct SensoryFeedback { public static let success = Self(), selection = Self(), warning = Self() }
 public struct AnyTransition {
     public static let opacity = Self(), identity = Self(); public static func scale(scale: CGFloat, anchor: UnitPoint = .center) -> Self { Self() }; public static func offset(x: CGFloat = 0, y: CGFloat = 0) -> Self { Self() }
