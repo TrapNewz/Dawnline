@@ -18,6 +18,9 @@ final class IslandKeeper {
     /// The app is on the screen again, so what was refused may work now.
     func tryAgain() { if isRefused { (isRefused, isKnown) = (false, false) } }
 
+    /// Someone taps there, so the picture could be an old one: iOS sometimes gives up on drawing a new one. What comes next is sent in any case.
+    func forget() { isKnown = false }
+
     func show(_ island: Island?) {
         guard !isKnown || island != shown else { return }
         if island == nil || island?.isTimer != shown?.isTimer { (isWiped, isThere) = (false, false) }
