@@ -151,12 +151,12 @@ jobs:
             xcodebuild test-without-building -project Dawnline.xcodeproj -scheme Dawnline -destination "platform=iOS Simulator,id=$SIMULATOR" \
               -derivedDataPath TestBuild -parallel-testing-enabled NO -resultBundlePath "$1" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- $(cat "$2")
           }
-          echo "-only-testing:DawnlineTests" > "$RUNNER_TEMP/ear.txt"
+          echo "-only-testing:DawnlineTests/EarTests/tenHandovers()" > "$RUNNER_TEMP/ear.txt"
           for round in 1 2 3 4; do for kind in new old; do
             if [ $kind = old ]; then export TEST_RUNNER_OLD_EAR=1; else unset TEST_RUNNER_OLD_EAR; fi
             run_tests "Ear-$kind-$round.xcresult" "$RUNNER_TEMP/ear.txt" > "ear-$kind-$round.txt" 2>&1 && R=passed || R=FAILED
             echo "EAR $round $kind $R stuck=$(grep -c 'Apparently deadlocked' "ear-$kind-$round.txt") forced=$(grep -c 'Forcing Stop' "ear-$kind-$round.txt") $(grep -E 'LOOK the mic' "ear-$kind-$round.txt" | tail -1 | cut -c1-120)"
-            grep -E "✘|✔ Test (theNext|theReal|opening)" "ear-$kind-$round.txt" | cut -c1-200 || true
+            grep -hoE "HANDOVER .*" "ear-$kind-$round.txt" || true; grep -E "✘" "ear-$kind-$round.txt" | cut -c1-200 || true
           done; done
           exit 0
           if run_tests TestResults.xcresult "$RUNNER_TEMP/chosen.txt"; then python3 Tools/test_results.py complete "$RUNNER_TEMP/chosen.txt" TestResults.xcresult; exit; fi
