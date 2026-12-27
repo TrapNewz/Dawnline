@@ -511,6 +511,16 @@ final class DawnlineUITests: XCTestCase {
 
     private static let styles = ["smooth", "stacked", "round", "crisp", "leaf", "cut"]
 
+    /// The bar, the mark of the chosen tab and the bin have the corners of everything else.
+    func testTheTabsFollowTheCorners() {
+        for style in Self.styles {
+            launch("-living", "-todo", "-corners", style)
+            app.buttons["Mark Call the dentist done"].tap()
+            XCTAssertTrue(app.buttons["To-do"].isSelected)
+            shot("HT tabs \(style)")
+        }
+    }
+
     func testChoosingCorners() {
         launch()
         openSettings("Corners")

@@ -252,6 +252,11 @@ struct RoutineFlow: View {
         landing = new
         if now.target != held.from { model.change { $0.setOrder(new.after, in: routine) } }
         withAnimation(Self.shift, completionCriteria: .removed) { (self.held, shown) = (nil, now) } completion: { if landing == new { land() } }
+        // It is there long before the spring has come to rest, and becomes one of the others again.
+        Task {
+            try? await Task.sleep(for: .seconds(0.32))
+            if landing == new { withAnimation(.move(0.2)) { top = nil } }
+        }
     }
 
     /// The rows are where the new order puts them, so nothing moves when it takes over.
