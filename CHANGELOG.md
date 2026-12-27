@@ -1,11 +1,14 @@
 # Changelog
 
+## 3.7.1
+
+- Fixed: in rare cases the app could close by itself right after it was opened.
+
 ## 3.7.0
 
 - Widgets for the Home Screen, made of rings. Routine shows how far you are and the time of the task, To-do how much is left today, and Your day has both and your water in one, with a button to start and finish tasks without opening the app. Routine and To-do also fit on the Lock Screen.
 - They go with your theme, and with the sun in Original. Dawnline works out a week ahead, so they stay right even when you don't open it.
 - Settings > Island & widgets shows how they look, and how to add them.
-- Fixed: in rare cases the app could close by itself right after it was opened.
 
 ## 3.6.0
 
