@@ -141,6 +141,8 @@ struct DockFace: View, Animatable {
     var showsPlus = false
     var blurs = true
 
+    /// The tab the mark knows of. For a moment after a tap it is still the old one.
+    @State private var last: Int?
     @State private var from: Double?
     @State private var since = Date.distantPast
     @State private var isMoving = false
@@ -157,12 +159,16 @@ struct DockFace: View, Animatable {
 
     var body: some View {
         TimelineView(.animation(paused: !isMoving)) { time in
-            let gone = isMoving ? time.date.timeIntervalSince(since) : 60, start = from ?? Double(tab), opening = motion.opening(after: gone), old = Int(start.rounded())
-            let open = names.indices.map { $0 == tab ? (old == tab ? 1 : opening) : $0 == old ? max(0, 1 - opening) : 0 }
-            picture(DockLayout(style: style, room: room, names: names, open: open, extras: extras), motion.mark(from: start, to: Double(tab), after: gone))
+            // The first picture after a tap comes before `onChange`. Without this it would show the mark in its new place already, and then again in the old one.
+            let isNew = !isCalm && last != nil && last != tab, gone = isNew ? 0 : isMoving ? time.date.timeIntervalSince(since) : 60
+            let start = isNew ? Double(last ?? tab) : from ?? Double(tab), old = Int(start.rounded())
+            let open = names.indices.map { $0 == tab ? (old == tab ? 1 : motion.opening(after: gone)) : $0 == old ? motion.closing(after: gone) : 0 }
+            picture(DockLayout(style: style, room: room, names: names, open: open, extras: extras), motion.mark(from: start, to: Double(tab), after: gone), gone)
         }
         .overlay { if motion == .comet, !isCalm { NeonTabFlight(tabs: centres, tab: tab) } }
+        .onAppear { last = tab }
         .onChange(of: tab) { before, _ in
+            last = tab
             guard !isCalm else { return from = nil }
             // Tapped again on its way, it goes on from where it is.
             let place = isMoving && motion != .pop && motion != .comet ? motion.mark(from: from ?? Double(before), to: Double(before), after: Date.now.timeIntervalSince(since)).front : Double(before)
@@ -181,12 +187,14 @@ struct DockFace: View, Animatable {
         return names.indices.map { layout.middle(of: $0) }
     }
 
-    private func picture(_ layout: DockLayout, _ mark: DockMark) -> some View {
+    /// Everything here is worked out picture by picture. So nothing in it may join the animation of the page, or it would be moved twice.
+    /// Only the colours glide, when a wallpaper brings a new one.
+    private func picture(_ layout: DockLayout, _ mark: DockMark, _ gone: Double) -> some View {
         let height = CGFloat(DockLayout.height), bar = corners.button(height: DockLayout.height)
         return ZStack(alignment: .topLeading) {
-            DockBacking(shape: CornerShape(bar), blurs: blurs)
-            if style == .icons { icons(layout, mark) } else { row(layout, mark, inside: bar.inside(6)) }
-            Palette.ink.opacity(0.18).frame(width: 1, height: 28).offset(x: layout.line, y: (height - 28) / 2)
+            DockBacking(shape: CornerShape(bar), blurs: blurs).transaction { $0.animation = nil }
+            if style == .icons { icons(layout, mark, gone).transaction { $0.animation = nil } } else { row(layout, mark, inside: bar.inside(6)) }
+            Palette.ink.opacity(0.18).frame(width: 1, height: 28).offset(x: layout.line, y: (height - 28) / 2).transaction { $0.animation = nil }
             if showsPlus { Image(systemName: "plus").font(.system(size: 23, weight: .semibold)).foregroundStyle(Palette.tick).frame(width: 44, height: height).offset(x: layout.plus - 22) }
         }
         .frame(width: layout.width, height: height, alignment: .topLeading)
@@ -198,13 +206,21 @@ struct DockFace: View, Animatable {
         let low = layout.span(at: min(mark.back, mark.front)).lowerBound, high = layout.span(at: max(mark.back, mark.front)).upperBound
         ForEach(busy.sorted(), id: \.self) { place in
             // As on a desktop, where a room in use lies on a quiet ground.
-            CornerShape(inside.inside(3)).fill(Palette.quietInk.opacity(0.2)).frame(width: layout.widths[place] - 4, height: 48).offset(x: layout.lefts[place] + 2, y: 9).transition(.opacity)
+            CornerShape(inside.inside(3)).fill(Palette.quietInk.opacity(0.2)).frame(width: layout.widths[place] - 4, height: 48).offset(x: layout.lefts[place] + 2, y: 9).transaction { $0.animation = nil }
         }
-        CornerShape(inside).fill(Palette.tick)
-            .frame(width: max(0, high - low), height: 54)
-            .scaleEffect(mark.size)
-            .opacity(mark.opacity)
-            .offset(x: low, y: 6)
+        // The colour fills the whole dock, and what can be seen of it is cut out.
+        Rectangle().fill(Palette.tick).frame(width: layout.width, height: 66).mask(alignment: .topLeading) {
+            CornerShape(inside)
+                .frame(width: max(0, high - low), height: 54)
+                .scaleEffect(mark.size)
+                .opacity(mark.opacity)
+                .offset(x: low, y: 6)
+                .transaction { $0.animation = nil }
+        }
+        symbols(layout, mark).transaction { $0.animation = nil }
+    }
+
+    private func symbols(_ layout: DockLayout, _ mark: DockMark) -> some View {
         ForEach(names.indices, id: \.self) { place in
             let covered = mark.covers(place), name = style == .names ? layout.widths[place] - (layout.widths.min() ?? 0) : 0, slim = layout.widths[place] - name
             symbol(place, covered: covered).frame(width: slim, height: 66).offset(x: layout.lefts[place])
@@ -226,11 +242,13 @@ struct DockFace: View, Animatable {
 
     // MARK: Coloured icons
 
-    @ViewBuilder private func icons(_ layout: DockLayout, _ mark: DockMark) -> some View {
+    private func icons(_ layout: DockLayout, _ mark: DockMark, _ gone: Double) -> some View { ZStack(alignment: .topLeading) { iconsAndLine(layout, mark, gone) } }
+
+    @ViewBuilder private func iconsAndLine(_ layout: DockLayout, _ mark: DockMark, _ gone: Double) -> some View {
         let tints: [Tint] = [.orange, .blue, .pink, .violet], isInk = Appearance.shared.isInk
         let low = layout.middle(at: min(mark.back, mark.front)) - 7, high = layout.middle(at: max(mark.back, mark.front)) + 7
         ForEach(names.indices, id: \.self) { place in
-            let open = mark.covers(place), side = layout.widths[place], far = finger.map { ($0 - layout.middle(of: place)) / (side + 9) }, size = DockIcon.size(open: open, far: far, press: press)
+            let open = mark.covers(place), side = layout.widths[place], far = finger.map { ($0 - layout.middle(of: place)) / (side + 9) }, size = DockIcon.size(open: open, far: far, press: press) * (place == tab ? motion.swell(after: gone) : 1), hop = place == tab ? motion.hop(after: gone) : 0
             CornerShape(corners.square(side))
                 .fill(isInk ? Palette.quiet : tints[place].solid)
                 .overlay { if isInk { CornerShape(corners.square(side)).fill(Palette.tick).opacity(open) } }
@@ -241,7 +259,7 @@ struct DockFace: View, Animatable {
                 .opacity(0.82 + 0.18 * max(open, press))
                 .frame(width: side, height: side)
                 .scaleEffect(size, anchor: .bottom)
-                .offset(x: layout.lefts[place], y: 66 - 11 - side)
+                .offset(x: layout.lefts[place], y: 66 - 11 - side - hop)
             Circle().fill(Palette.ink).frame(width: 5, height: 5).opacity(busy.contains(place) ? 0.55 * (1 - open) : 0).offset(x: layout.middle(of: place) - 2.5, y: 58)
         }
         Capsule().fill(Palette.ink).frame(width: max(0, high - low), height: 4).scaleEffect(mark.size).opacity(mark.opacity).offset(x: low, y: 58.5)

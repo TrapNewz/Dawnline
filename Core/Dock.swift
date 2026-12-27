@@ -57,7 +57,23 @@ public enum DockMotion: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    /// How far the new tab is open, from 0 to 1, where it gets wide. The old one closes by the same part.
+    /// How far the old tab still is open. It closes at once, also while the comet is on its way.
+    public func closing(after seconds: Double) -> Double { 1 - Bezier.decelerate(seconds / 0.36) }
+
+    /// How high the icon that was tapped jumps, in points. It lands twice.
+    public func hop(after seconds: Double) -> Double {
+        guard self == .bounce, seconds > 0 else { return 0 }
+        if seconds < 0.3 { return 15 * sin(.pi * seconds / 0.3) }
+        return seconds < 0.5 ? 5 * sin(.pi * (seconds - 0.3) / 0.2) : 0
+    }
+
+    /// How large that icon is meanwhile, on top of everything else.
+    public func swell(after seconds: Double) -> Double {
+        guard self == .pop, seconds > 0, seconds < 0.5 else { return 1 }
+        return seconds < 0.1 ? 1 - 3.5 * seconds : 0.65 + 0.35 * Bezier.overshoot((seconds - 0.1) / 0.4)
+    }
+
+    /// How far the new tab is open, from 0 to 1, where it gets wide.
     public func opening(after seconds: Double) -> Double {
         let start = self == .comet ? TabHop.lands - 0.12 : self == .pop ? 0.04 : 0
         let part = (seconds - start) / 0.42
