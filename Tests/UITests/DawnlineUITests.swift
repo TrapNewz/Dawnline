@@ -2539,6 +2539,28 @@ final class DawnlineUITests: XCTestCase {
         shows("5 tasks, 38 min with cooldowns")
     }
 
+    /// Each new routine is the one that is shown, in the row over Start as well as in the list. Once, the row kept the name of the old one.
+    func testANewRoutineIsShownAtOnce() {
+        launch()
+        for (name, first) in [("Wind down", "Tidy up"), ("Study session", "Tidy the desk"), ("Tidy home", "Make the bed"), ("Calm morning", "Make tea")] {
+            if switcher.exists { opensRoutines() }
+            let add = app.buttons["addRoutine"].firstMatch
+            reach(add)
+            add.tap()
+            let card = app.buttons["start \(name)"]
+            XCTAssertTrue(card.waitForExistence(timeout: 8))
+            reach(card)
+            card.tap()
+            XCTAssertTrue(app.buttons["save"].waitForExistence(timeout: 5))
+            app.buttons["save"].tap()
+            showsRoutine(name)
+            XCTAssertTrue(task(first).waitForExistence(timeout: 5))
+        }
+        opensRoutines()
+        XCTAssertTrue(card(of: "Calm morning").isSelected)
+        shot("R3 five routines")
+    }
+
     /// The other two ways: a copy of one that is there, and an empty one with a time of its own.
     func testARoutineOfOnesOwn() {
         launch("-routines", "-untimed")

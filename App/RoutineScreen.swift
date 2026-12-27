@@ -569,9 +569,9 @@ private struct StartBottom: View {
         let routine = model.todaysRoutine, tasks = model.todaysTasks, today = Set(tasks.map(\.id)), others = model.data.tasks(in: routine.id).filter { !today.contains($0.id) }
         VStack(alignment: .leading, spacing: 28) {
             VStack(spacing: 10) {
-                if model.hasSeveralRoutines { RoutineSwitch(isOpen: $isPicking).transition(.settle(reduceMotion)) }
+                if model.hasSeveralRoutines { RoutineSwitch(routine: routine, detail: model.detail(of: routine), isOpen: $isPicking).transition(.settle(reduceMotion)) }
                 if isPicking {
-                    RoutineCards { routine in
+                    RoutineCards(routines: model.todaysRoutines, shown: routine.id) { routine in
                         withAnimation(.move(0.45, bounce: 0.12)) { isPicking = false }
                         model.show(routine.id)
                     }
