@@ -402,7 +402,7 @@ private struct TaskDots: View {
                 let finished = run.finished.contains(task.id), now = index == run.index && !run.isResting && !run.isOver
                 Badge(symbol: finished ? "checkmark" : task.symbol, size: 50, scalloped: finished || now, isChosen: now,
                       fill: now ? Palette.ink : finished ? Palette.tone : Palette.quiet,
-                      ink: now ? Palette.onInk : finished ? Tint.orange.ink : Palette.quietInk)
+                      ink: now ? Palette.onInk : finished ? (Appearance.shared.isLiving ? Palette.tick : Tint.orange.ink) : Palette.quietInk)
                     .transition(.pop(reduceMotion))
             }
         }

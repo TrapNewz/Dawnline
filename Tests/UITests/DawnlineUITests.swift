@@ -2792,6 +2792,35 @@ final class DawnlineUITests: XCTestCase {
         }
     }
 
+    /// Living goes by the clock, so each of its four wallpapers gets its turn here.
+    func testTheEndOnEveryWallpaper() {
+        var problems: [String] = []
+        for (place, name) in ["street", "lake", "bridge", "planet"].enumerated() {
+            launch("-lastTime", "-living", "-wallpaper", "\(place)")
+            XCTAssertTrue(app.buttons["done"].waitForExistence(timeout: 5))
+            app.buttons["done"].tap()
+            let undo = app.buttons["undoLearned"]
+            XCTAssertTrue(undo.waitForExistence(timeout: 5), name)
+            Thread.sleep(forTimeInterval: 1.5)
+            shot("LT5 \(name)")
+            if !undo.isHittable || !app.buttons["Close"].isHittable {
+                problems.append("\(name): Undo \(undo.isHittable), Close \(app.buttons["Close"].isHittable)")
+                let tree = XCTAttachment(string: app.debugDescription)
+                tree.name = "LT5 \(name), all of it"
+                tree.lifetime = .keepAlways
+                add(tree)
+            }
+            // For iOS a picture with a name lies over the buttons, and VoiceOver finds that instead of them.
+            let pictures = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Wallpapers/'")).count
+            if pictures > 0 { problems.append("\(name): \(pictures) wallpaper pictures can be read out") }
+            // A finger on the word itself.
+            let middle = undo.frame
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: middle.midX, dy: middle.midY)).tap()
+            if !undo.waitForNonExistence(timeout: 5) { problems.append("\(name): a tap on Undo at \(middle) did nothing") }
+        }
+        XCTAssertEqual(problems, [])
+    }
+
     func testANewRoutineIsShownAtOnce() {
         launch()
         for (name, first) in [("Wind down", "Tidy up"), ("Study session", "Tidy the desk"), ("Tidy home", "Make the bed"), ("Calm morning", "Make tea")] {
@@ -3445,12 +3474,21 @@ final class DawnlineUITests: XCTestCase {
         done.tap()
         // It closes by itself after a while.
         let next = board.buttons["Start now"].firstMatch
-        for _ in 0..<3 where !next.waitForExistence(timeout: patience / 3) {
+        // Not tapped again too early: the new card could come at just that moment, and then there is no Done any more.
+        for wait in [100.0, 45, 45] where !next.waitForExistence(timeout: wait) {
             openIsland()
             // iOS stops the drawing after eleven seconds, and on a busy Mac it then keeps the old picture. The same button is still there, and with another tap the app sends the new state again.
-            if done.waitForExistence(timeout: 5), !next.exists { done.tap() }
+            if !next.waitForExistence(timeout: 5), done.exists { done.tap() }
         }
-        XCTAssertTrue(next.waitForExistence(timeout: 15), "the cooldown has begun")
+        let isResting = next.waitForExistence(timeout: 15)
+        if !isResting {
+            screen("X5a still the old card")
+            // Did the app never hear of it, or did the card not follow?
+            app.activate()
+            Thread.sleep(forTimeInterval: 3)
+            shot("X5b in the app")
+        }
+        XCTAssertTrue(isResting, "the cooldown has begun")
         screen("X5 cooldown")
         app.activate()
         shows("Cooldown")
