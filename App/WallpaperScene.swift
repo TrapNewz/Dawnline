@@ -44,13 +44,14 @@ struct WallpaperScene: View {
             case .planet:
                 picture("planet-sky")
                 paint { $0.planet() }
-                Image("Wallpapers/planet-land").resizable().frame(width: 440, height: 507).offset(y: 449)
+                Image(decorative: "Wallpapers/planet-land").resizable().frame(width: 440, height: 507).offset(y: 449)
                 paint { $0.light(91, 470, 10, .red, 0.6 * max(0, $0.wave(2))) }
             }
         }
     }
 
-    private func picture(_ name: String) -> some View { Image("Wallpapers/\(name)").resizable().frame(width: Self.size.width, height: Self.size.height) }
+    /// Only decoration. A picture with a name would lie over the buttons for iOS, and VoiceOver could not find them.
+    private func picture(_ name: String) -> some View { Image(decorative: "Wallpapers/\(name)").resizable().frame(width: Self.size.width, height: Self.size.height) }
 
     private func paint(_ draw: @escaping @MainActor (WallpaperPainter) -> Void) -> some View {
         Canvas { context, _ in draw(WallpaperPainter(context: context, seconds: seconds)) }.frame(width: Self.size.width, height: Self.size.height)
