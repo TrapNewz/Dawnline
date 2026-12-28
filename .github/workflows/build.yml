@@ -73,7 +73,8 @@ jobs:
       matrix:
         part: ${{ fromJSON(inputs.only && '[1]' || '[1, 2, 3, 4, 5, 6, 7]') }}
     runs-on: xcode-27
-    timeout-minutes: 60
+    # About 45 minutes, but a slow Mac was cut off at 60 with every test passed.
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@v1

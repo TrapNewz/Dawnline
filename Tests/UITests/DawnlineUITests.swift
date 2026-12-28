@@ -2788,6 +2788,7 @@ final class DawnlineUITests: XCTestCase {
             shot("LT4 \(look)")
             XCTAssertTrue(app.buttons["undoLearned"].isHittable && app.buttons["Close"].isHittable, look)
             XCTAssertLessThan(app.buttons["Close"].frame.maxY, app.buttons["Routine"].frame.minY, "\(look): the tabs lie on the buttons")
+            XCTAssertEqual(app.staticTexts["Routine complete"].frame.midX, app.frame.midX, accuracy: 1, "\(look): not in the middle")
         }
     }
 
