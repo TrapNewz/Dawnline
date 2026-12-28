@@ -91,6 +91,13 @@ public struct AppData: Codable, Equatable, Sendable {
     public var switching = RoutineSwitching.byTime
     public var routinePick: RoutinePick?
     public var routineStarts: [RoutineStart] = []
+    /// Whether tasks get the time they really take, see `LearnedTimes`. The next three belong to it.
+    public internal(set) var learnsTimes = false
+    public internal(set) var taskTimes: [TaskTime] = []
+    /// Tasks whose time stays as it is.
+    public internal(set) var keptTimes: [UUID] = []
+    /// What changed when the last routine was over.
+    public internal(set) var learnedTimes: [LearnedTime] = []
     /// How a routine task opens.
     public var editStyle = EditStyle.cards
     /// Today's finished routines, one result for each at most.
@@ -174,6 +181,10 @@ public struct AppData: Codable, Equatable, Sendable {
         switching = try values.decodeIfPresent(String.self, forKey: .switching).flatMap(RoutineSwitching.init) ?? .byTime
         routinePick = try values.decodeIfPresent(RoutinePick.self, forKey: .routinePick)
         routineStarts = try values.decodeIfPresent([RoutineStart].self, forKey: .routineStarts) ?? []
+        learnsTimes = try values.decodeIfPresent(Bool.self, forKey: .learnsTimes) ?? false
+        taskTimes = try values.decodeIfPresent([TaskTime].self, forKey: .taskTimes) ?? []
+        keptTimes = try values.decodeIfPresent([UUID].self, forKey: .keptTimes) ?? []
+        learnedTimes = try values.decodeIfPresent([LearnedTime].self, forKey: .learnedTimes) ?? []
         editStyle = try values.decodeIfPresent(String.self, forKey: .editStyle).flatMap(EditStyle.init) ?? .cards
     }
 

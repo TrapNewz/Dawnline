@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.8.0
+
+- Learn my times, under Settings > Routine, off until you want it. Each time you tap Done, Dawnline keeps how long the task really took. When the same or similar times come up again and again, the task gets that time by itself. One slow day changes nothing, and pauses don't count.
+- You see it when the routine is over, and Undo puts the old time back.
+- Every time it kept is there to see, with the ones that decide marked. You can delete one, those of a task, or all of them, or make a task keep its time. Nothing leaves your iPhone.
+
 ## 3.7.1
 
 - Fixed: in rare cases the app could close by itself right after it was opened.
