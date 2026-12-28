@@ -305,6 +305,12 @@ enum TestSupport {
         let arguments = ProcessInfo.processInfo.arguments
         return isOn ? arguments.firstIndex(of: "-level").flatMap { arguments.dropFirst($0 + 1).first }.flatMap(Int.init) : nil
     }
+    /// "-wallpaper 3" keeps the fourth one on the first tab. Without it they go by the clock, and a test sees another one each time.
+    static func wallpaperTime(_ date: Date) -> Date {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard isOn, let place = arguments.firstIndex(of: "-wallpaper").flatMap({ arguments.dropFirst($0 + 1).first }).flatMap(Double.init) else { return date }
+        return Date(timeIntervalSinceReferenceDate: place * Wallpaper.stay)
+    }
     /// The pack arrives while a page is open.
     static var opensPackLater: Bool { isOn && has("-later") }
 }

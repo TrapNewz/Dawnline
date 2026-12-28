@@ -73,7 +73,7 @@ struct WallpaperBackdrop: View {
     }
 
     private var isCalm: Bool { reduceMotion || TestSupport.isCalm }
-    private func now(at date: Date) -> Wallpaper { Wallpaper.at(date, tab: model.page.rawValue) }
+    private func now(at date: Date) -> Wallpaper { Wallpaper.at(TestSupport.wallpaperTime(date), tab: model.page.rawValue) }
 
     /// How far down it stands on this page, so that the moon or the planet is where there is room for it. The street reaches everywhere.
     private func place(of wallpaper: Wallpaper) -> Double {

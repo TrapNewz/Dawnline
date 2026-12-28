@@ -2792,6 +2792,32 @@ final class DawnlineUITests: XCTestCase {
         }
     }
 
+    /// Living goes by the clock, so each of its four wallpapers gets its turn here.
+    func testTheEndOnEveryWallpaper() {
+        var problems: [String] = []
+        for (place, name) in ["street", "lake", "bridge", "planet"].enumerated() {
+            launch("-lastTime", "-living", "-wallpaper", "\(place)")
+            XCTAssertTrue(app.buttons["done"].waitForExistence(timeout: 5))
+            app.buttons["done"].tap()
+            let undo = app.buttons["undoLearned"]
+            XCTAssertTrue(undo.waitForExistence(timeout: 5), name)
+            Thread.sleep(forTimeInterval: 1.5)
+            shot("LT5 \(name)")
+            if !undo.isHittable || !app.buttons["Close"].isHittable {
+                problems.append("\(name): Undo \(undo.isHittable), Close \(app.buttons["Close"].isHittable)")
+                let tree = XCTAttachment(string: app.debugDescription)
+                tree.name = "LT5 \(name), all of it"
+                tree.lifetime = .keepAlways
+                add(tree)
+            }
+            // A finger on the word itself.
+            let middle = undo.frame
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: middle.midX, dy: middle.midY)).tap()
+            if !undo.waitForNonExistence(timeout: 5) { problems.append("\(name): a tap on Undo at \(middle) did nothing") }
+        }
+        XCTAssertEqual(problems, [])
+    }
+
     func testANewRoutineIsShownAtOnce() {
         launch()
         for (name, first) in [("Wind down", "Tidy up"), ("Study session", "Tidy the desk"), ("Tidy home", "Make the bed"), ("Calm morning", "Make tea")] {
