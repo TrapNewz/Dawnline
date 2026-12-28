@@ -237,6 +237,17 @@ extension TestSupport {
             }
             data.run = RoutineRun(tasks: data.tasks, cooldown: 10, now: now)
         }
+        // Times that were noted. With "-lastTime" one more is needed, and its task has been going for five of its ten minutes.
+        if arguments.contains("-times") || arguments.contains("-lastTime") {
+            data.setLearning(true)
+            let isLast = arguments.contains("-lastTime")
+            if isLast { data.tasks = [RoutineTask(name: "Shower", symbol: "shower.fill", minutes: 10)] }
+            let took = isLast ? [[302, 296]] : [[118, 124, 121], [305, 298, 312, 1140, 301, 290], [240, 900, 1500], [610]]
+            for (task, times) in zip(data.tasks, took) {
+                for (index, seconds) in times.enumerated() { data.noteTime(of: task.id, seconds: seconds, at: now.addingTimeInterval(Double(index - times.count) * 86_400)) }
+            }
+            if isLast { data.run = RoutineRun(tasks: data.tasks, cooldown: 60, now: now.addingTimeInterval(-290)) }
+        }
         if arguments.contains("-water") { data.run = RoutineRun(tasks: data.tasks, cooldown: 60, now: now.addingTimeInterval(-36)) }
         // Five seconds into the cooldown after a task that ran out of time. With "-last" it was the last one.
         if arguments.contains("-timeUp") {

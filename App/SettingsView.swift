@@ -68,7 +68,9 @@ private extension View {
             .navigationBarTitleDisplayMode(.inline)
             .closesSettings()
     }
+}
 
+extension View {
     /// For the pages that are also shown elsewhere, or have a title of their own.
     func closesSettings() -> some View { toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton() } } }
 }
@@ -175,6 +177,7 @@ private struct RoutineSettings: View {
                 }
                 PushRow("Packs") { PackList().closesSettings() }
                 PushRow { EditStylePage().closesSettings() } label: { LabeledContent("Editing tasks") { Text(model.data.editStyle.title) } }
+                PushRow { LearnedTimesPage().closesSettings() } label: { LabeledContent("Learn my times") { Text(model.data.learnsTimes ? "On" : "Off") } }
                 PushRow("Ready-made routines") { PresetList().closesSettings() }
             }
             Section {

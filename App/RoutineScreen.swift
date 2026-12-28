@@ -29,7 +29,8 @@ struct RoutineScreen: View {
                 DawnRunPage(run: going, isDone: model.isLastDone, isEvening: model.isEveningRun, isLamp: model.isLampRun(scheme))
             }
             if isInk { InkRunPage(run: going, isDone: model.isLastDone) }
-            if isLiving { LivingRunPage(run: going) }
+            // On its way out it is invisible before it is gone. By then the page below can be tapped.
+            if isLiving { LivingRunPage(run: going).allowsHitTesting(going != nil).accessibilityHidden(going == nil) }
         }
         .background { if isDawn { DrawingWarmUp() } else if isInk { LinesWarmUp() } }
         .onChange(of: model.run, initial: true) { _, run in if !model.isRunning { below = run } }
@@ -446,13 +447,16 @@ private struct SummaryTop: View {
     }
 
     var body: some View {
+        // The note takes the room of what is around it, so the buttons stay clear of the tabs.
+        let hasNote = !model.data.learnedTimes.isEmpty
         VStack(spacing: 4) {
-            Spacer(minLength: 24)
+            Spacer(minLength: hasNote ? 4 : 24)
             DoneBadge(awaitsSun: awaitsSun)
             Text(title).font(.title.weight(.semibold)).foregroundStyle(Palette.ink).padding(.top, 8).accessibilityAddTraits(.isHeader)
-            BigNumber(text: "\(run.finished.count) of \(run.tasks.count)", size: 84).animation(.move(0.3, bounce: 0.15), value: run.finished.count)
+            BigNumber(text: "\(run.finished.count) of \(run.tasks.count)", size: hasNote ? 64 : 84).animation(.move(0.3, bounce: 0.15), value: run.finished.count)
             Text(run.timeUp == nil ? (run.tasks.count == 1 ? "task finished" : "tasks finished") : "Time's up for \(run.current.name)").foregroundStyle(Palette.ink.opacity(0.8))
-            Spacer(minLength: 96)
+            LearnedNote().padding(.top, 8)
+            Spacer(minLength: hasNote ? 72 : 96)
         }
         // "I did it", said only now: no sun is left to land.
         .sensoryFeedback(.success, trigger: run.finished.count) { old, new in new > old && model.usesDawn(typeSize) && !reduceMotion }
