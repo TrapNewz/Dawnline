@@ -2734,6 +2734,62 @@ final class DawnlineUITests: XCTestCase {
         shot("S3 picked by hand")
     }
 
+    /// Settings > Routine > Learn my times: every time is there to see, and can be deleted.
+    func testTheTimesDawnlineLearned() {
+        launch("-times")
+        openSettings("Routine", "Learn my times")
+        let any = app.descendants(matching: .any), names = any.matching(NSPredicate(format: "identifier BEGINSWITH 'times '"))
+        XCTAssertTrue(names.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.switches["learnsTimes"].firstMatch.value as? String, "1")
+        shot("LT0 all tasks")
+        let second = names.element(boundBy: 1)
+        XCTAssertTrue(second.label.contains("Usually 5 min"), second.label)
+        second.tap()
+        let slow = any["time 1140"].firstMatch, last = any["time 290"].firstMatch
+        XCTAssertTrue(last.waitForExistence(timeout: 5))
+        XCTAssertTrue(last.isSelected, "it is like the others")
+        shot("LT1 one task")
+        slow.swipeLeft()
+        app.buttons["Delete"].firstMatch.tap()
+        XCTAssertTrue(slow.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(last.exists, "only that one is gone")
+        if !app.buttons["deleteTimes"].isHittable { app.swipeUp() }
+        app.buttons["deleteTimes"].firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label == 'Delete these times'")).allElementsBoundByIndex.last?.tap()
+        XCTAssertTrue(last.waitForNonExistence(timeout: 5))
+        shot("LT2 deleted")
+    }
+
+    /// Done with five of ten minutes left, for the third time.
+    func testATaskGetsTheTimeItTakes() {
+        launch("-lastTime")
+        XCTAssertTrue(app.buttons["done"].waitForExistence(timeout: 5))
+        app.buttons["done"].tap()
+        let note = app.descendants(matching: .any)["learned Shower"].firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        XCTAssertTrue(note.label.contains("5 min") && note.label.contains("10 min"), note.label)
+        Thread.sleep(forTimeInterval: 1.5)
+        shot("LT3 the routine is over")
+        app.buttons["undoLearned"].tap()
+        XCTAssertTrue(note.waitForNonExistence(timeout: 5))
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 5))
+        shows("1 task, 10 min")
+    }
+
+    /// The same note in every other theme.
+    func testTheLearnedTimeInEveryTheme() {
+        for look in ["classic", "ink", "gold", "living"] {
+            launch("-lastTime", "-\(look)")
+            XCTAssertTrue(app.buttons["done"].waitForExistence(timeout: 5))
+            app.buttons["done"].tap()
+            XCTAssertTrue(app.buttons["undoLearned"].waitForExistence(timeout: 5), look)
+            Thread.sleep(forTimeInterval: 1.5)
+            shot("LT4 \(look)")
+            XCTAssertTrue(app.buttons["undoLearned"].isHittable && app.buttons["Close"].isHittable, look)
+        }
+    }
+
     func testANewRoutineIsShownAtOnce() {
         launch()
         for (name, first) in [("Wind down", "Tidy up"), ("Study session", "Tidy the desk"), ("Tidy home", "Make the bed"), ("Calm morning", "Make tea")] {

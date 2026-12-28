@@ -452,6 +452,7 @@ private struct SummaryTop: View {
             Text(title).font(.title.weight(.semibold)).foregroundStyle(Palette.ink).padding(.top, 8).accessibilityAddTraits(.isHeader)
             BigNumber(text: "\(run.finished.count) of \(run.tasks.count)", size: 84).animation(.move(0.3, bounce: 0.15), value: run.finished.count)
             Text(run.timeUp == nil ? (run.tasks.count == 1 ? "task finished" : "tasks finished") : "Time's up for \(run.current.name)").foregroundStyle(Palette.ink.opacity(0.8))
+            LearnedNote().padding(.top, 20)
             Spacer(minLength: 96)
         }
         // "I did it", said only now: no sun is left to land.
