@@ -130,9 +130,9 @@ extension AppData {
         if keepsTime(task.id) { return String(localized: "Stays at \(task.lengthText)") }
         return switch learning(of: task.id) {
         case .usual(let seconds): String(localized: "Usually \(RunSettings.text(seconds))")
-        case .varies: String(localized: "Different each time, so it stays")
-        case .missing(1): String(localized: "Still learning, one more time")
-        case .missing(let count): String(localized: "Still learning, \(count) more times")
+        case .varies: String(localized: "Varies, so it stays")
+        case .missing(1): String(localized: "Learning, 1 more time")
+        case .missing(let count): String(localized: "Learning, \(count) more times")
         }
     }
 }
@@ -145,20 +145,11 @@ struct LearnedNote: View {
     var body: some View {
         let learned = model.data.learnedTimes
         if !learned.isEmpty {
-            Group {
-                if learned.count == 1 {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 6) { line(learned[0]).lineLimit(1); undo }
-                        VStack(spacing: 0) { line(learned[0]); undo }
-                    }
-                } else {
-                    VStack(spacing: 4) {
-                        ForEach(learned.prefix(3)) { line($0) }
-                        HStack(spacing: 6) {
-                            if learned.count > 3 { Text("and \(learned.count - 3) more").foregroundStyle(Palette.ink.opacity(0.8)) }
-                            undo
-                        }
-                    }
+            VStack(spacing: learned.count == 1 ? 0 : 4) {
+                ForEach(learned.prefix(3)) { line($0) }
+                HStack(spacing: 6) {
+                    if learned.count > 3 { Text("and \(learned.count - 3) more").foregroundStyle(Palette.ink.opacity(0.8)) }
+                    undo
                 }
             }
             .padding(.horizontal, 20)
