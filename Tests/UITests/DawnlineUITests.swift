@@ -2774,7 +2774,7 @@ final class DawnlineUITests: XCTestCase {
         XCTAssertTrue(note.waitForNonExistence(timeout: 5))
         app.buttons["Close"].tap()
         XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 5))
-        shows("1 task, 10 min")
+        XCTAssertTrue(task("Shower").label.contains("10 min"), task("Shower").label)
     }
 
     /// The same note in every other theme.
@@ -2787,6 +2787,7 @@ final class DawnlineUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 1.5)
             shot("LT4 \(look)")
             XCTAssertTrue(app.buttons["undoLearned"].isHittable && app.buttons["Close"].isHittable, look)
+            XCTAssertLessThan(app.buttons["Close"].frame.maxY, app.buttons["Routine"].frame.minY, "\(look): the tabs lie on the buttons")
         }
     }
 

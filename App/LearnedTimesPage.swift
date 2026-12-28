@@ -145,27 +145,40 @@ struct LearnedNote: View {
     var body: some View {
         let learned = model.data.learnedTimes
         if !learned.isEmpty {
-            VStack(spacing: 10) {
-                ForEach(learned.prefix(3)) { time in
-                    Text("\(time.name): \(Text(RunSettings.text(time.from)).strikethrough().foregroundStyle(Palette.ink.opacity(0.6))) \(Text(RunSettings.text(time.to)).fontWeight(.semibold))")
-                        .foregroundStyle(Palette.ink)
-                        .multilineTextAlignment(.center)
-                        .accessibilityLabel("\(time.name) now has \(RunSettings.text(time.to)) instead of \(RunSettings.text(time.from))")
-                        .accessibilityIdentifier("learned \(time.name)")
-                }
-                if learned.count > 3 { Text("and \(learned.count - 3) more").foregroundStyle(Palette.ink.opacity(0.8)) }
-                HStack(spacing: 4) {
-                    Text("Learned from your times.").foregroundStyle(Palette.ink.opacity(0.8))
-                    Button { withAnimation(.move()) { model.change { $0.undoLearned() } } } label: {
-                        Text("Undo").fontWeight(.semibold).foregroundStyle(Palette.ink).underline().padding(.horizontal, 8).frame(minHeight: 44).contentShape(.rect)
+            Group {
+                if learned.count == 1 {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 6) { line(learned[0]).lineLimit(1); undo }
+                        VStack(spacing: 0) { line(learned[0]); undo }
                     }
-                    .buttonStyle(.press(0.94))
-                    .accessibilityIdentifier("undoLearned")
+                } else {
+                    VStack(spacing: 4) {
+                        ForEach(learned.prefix(3)) { line($0) }
+                        HStack(spacing: 6) {
+                            if learned.count > 3 { Text("and \(learned.count - 3) more").foregroundStyle(Palette.ink.opacity(0.8)) }
+                            undo
+                        }
+                    }
                 }
-                .font(.subheadline)
             }
             .padding(.horizontal, 20)
             .transition(.swap(reduceMotion))
         }
+    }
+
+    private func line(_ time: LearnedTime) -> some View {
+        Text("\(time.name): \(Text(RunSettings.text(time.from)).strikethrough().foregroundStyle(Palette.ink.opacity(0.6))) \(Text(RunSettings.text(time.to)).fontWeight(.semibold))")
+            .foregroundStyle(Palette.ink)
+            .multilineTextAlignment(.center)
+            .accessibilityLabel("\(time.name) now has \(RunSettings.text(time.to)) instead of \(RunSettings.text(time.from))")
+            .accessibilityIdentifier("learned \(time.name)")
+    }
+
+    private var undo: some View {
+        Button { withAnimation(.move()) { model.change { $0.undoLearned() } } } label: {
+            Text("Undo").fontWeight(.semibold).foregroundStyle(Palette.ink).underline().padding(.horizontal, 8).frame(minHeight: 44).contentShape(.rect)
+        }
+        .buttonStyle(.press(0.94))
+        .accessibilityIdentifier("undoLearned")
     }
 }

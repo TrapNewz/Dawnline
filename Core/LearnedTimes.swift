@@ -145,8 +145,8 @@ extension AppData {
         guard learnsTimes else { return }
         var isNew = false
         for task in run.tasks where run.finished.contains(task.id) && !(goesOn && old.run?.finished.contains(task.id) == true) {
-            guard let ran = run.ran[task.id], let own = tasks.first(where: { $0.id == task.id }) else { continue }
-            let seconds = Int((ran + overtime(of: task.id, before: goesOn ? old.run : nil, at: now)).rounded())
+            guard let ran = run.ran[task.id], let own = tasks.first(where: { $0.id == task.id }), let over = overtime(of: task.id, in: run, at: now) else { continue }
+            let seconds = Int((ran + over).rounded())
             guard seconds >= UsualTime.least, seconds * 20 >= own.length else { continue }
             noteTime(of: task.id, seconds: seconds, at: now)
             isNew = true
@@ -154,11 +154,11 @@ extension AppData {
         if run.isOver, isNew || wasGoing { useTimes(of: run) }
     }
 
-    /// Its time was up, and only now someone says that it is done.
-    private func overtime(of task: UUID, before old: RoutineRun?, at now: Date) -> TimeInterval {
-        guard let old, old.timeUp == task else { return 0 }
-        let over = now.timeIntervalSince(old.endedAt ?? old.startedAt)
-        return (0...UsualTime.late).contains(over) ? over : 0
+    /// Between the end of its time and the moment someone said that it is done. None for one that was done in time. Nil when it is too long ago, or the next one goes already.
+    private func overtime(of task: UUID, in run: RoutineRun, at now: Date) -> TimeInterval? {
+        guard run.current.id == task else { return abs(now.timeIntervalSince(run.startedAt)) < 1 ? 0 : nil }
+        let over = now.timeIntervalSince(run.endedAt ?? run.startedAt)
+        return (0...UsualTime.late).contains(over) ? over : nil
     }
 
     private mutating func useTimes(of run: RoutineRun) {

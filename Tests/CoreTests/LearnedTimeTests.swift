@@ -102,7 +102,31 @@ private func routine(_ data: inout AppData, day: Int, _ first: Double?, _ second
         change(&data, at: now) { $0.run?.catchUp(to: now) }
         let id = data.tasks[0].id
         change(&data, at: now) { $0.run?.markDone(id, at: now) }
-        #expect(data.times(of: id).map(\.seconds) == [600], "nobody can know how long it really was")
+        #expect(data.times(of: id).isEmpty, "nobody can know how long it really was")
+    }
+
+    /// Without cooldowns the next one starts at once.
+    @Test func withoutCooldowns() {
+        var data = sample(), now = start
+        let (shower, breakfast) = (data.tasks[0].id, data.tasks[1].id)
+        change(&data, at: now) { $0.run = RoutineRun(tasks: $0.tasks, now: now) }
+        now += 300
+        change(&data, at: now) { $0.run?.markDone(shower, at: now) }
+        #expect(data.run?.current.id == breakfast && data.times(of: shower).map(\.seconds) == [300])
+        // A tap on the Lock Screen that comes when the next one goes already.
+        now = start + 86_400
+        change(&data, at: now) { $0.run = RoutineRun(tasks: $0.tasks, now: now) }
+        change(&data, at: now + 660) { $0.run?.markDone(shower, at: now + 660) }
+        #expect(data.run?.finished == [shower] && data.times(of: shower).count == 1)
+    }
+
+    /// The app was closed when the time ran out, so the tap is the first thing it hears of that.
+    @Test func theFirstTapAfterTheAppWasClosed() {
+        var data = sample()
+        let id = data.tasks[0].id
+        change(&data, at: start) { $0.run = RoutineRun(tasks: $0.tasks, cooldown: 60, now: start) }
+        change(&data, at: start + 630) { $0.run?.markDone(id, at: start + 630) }
+        #expect(data.times(of: id).map(\.seconds) == [630])
     }
 
     @Test func slipsAndSkippedOnes() {
