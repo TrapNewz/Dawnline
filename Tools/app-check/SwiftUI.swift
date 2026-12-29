@@ -236,7 +236,7 @@ extension Animation { public func delay(_ d: Double) -> Self { self } }
 extension View { public func scaleEffect(_ s: CGFloat, anchor: UnitPoint) -> some View { AnyV() } }
 
 // MARK: Whole app
-extension Image { public init(_ name: String) {}; public func resizable() -> Image { self } }
+extension Image { public init(_ name: String) {}; public init(decorative name: String) {}; public func resizable() -> Image { self } }
 public struct ProgressView: View { public init() {}; public var body: Never { fatalError() } }
 extension DynamicTypeSize { public var isAccessibilitySize: Bool { false }; public static let accessibility3 = DynamicTypeSize.accessibility1, accessibility2 = DynamicTypeSize.accessibility1, xxxLarge = DynamicTypeSize.xLarge }
 public enum ControlSize { case mini, small, regular, large }

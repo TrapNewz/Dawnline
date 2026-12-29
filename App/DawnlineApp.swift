@@ -185,8 +185,9 @@ struct RootView: View {
                 if !Appearance.shared.isLiving, !(isDawn || model.usesInk(typeSize)) || model.page != .routine || !model.isRunning {
                     // In Ink no glass hides what is behind the symbols, so the page ends above them.
                     let ground = barGround(isDawn: isDawn), isInk = Appearance.shared.isInk, hasGlass = Appearance.shared.dock.isGlass
-                    LinearGradient(stops: [.init(color: ground.opacity(0), location: 0), .init(color: ground.opacity(isInk ? 1 : hasGlass ? 0.9 : 0.35), location: isInk ? 0.24 : 0.5), .init(color: ground.opacity(hasGlass || isInk ? 1 : 0.8), location: 1)], startPoint: .top, endPoint: .bottom)
-                        .padding(.top, isInk ? -40 : -26)
+                    LinearGradient(stops: [.init(color: ground.opacity(0), location: 0), .init(color: ground.opacity(isInk ? 1 : hasGlass ? 0.9 : 0.35), location: isInk ? 0.15 : 0.5), .init(color: ground.opacity(hasGlass || isInk ? 1 : 0.8), location: 1)], startPoint: .top, endPoint: .bottom)
+                        // A page rests 20 above the bar. Black over a bright button would show, so in Ink it begins there.
+                        .padding(.top, isInk ? -20 : -26)
                         .ignoresSafeArea(edges: .bottom)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
@@ -303,6 +304,12 @@ enum TestSupport {
     static var level: Int? {
         let arguments = ProcessInfo.processInfo.arguments
         return isOn ? arguments.firstIndex(of: "-level").flatMap { arguments.dropFirst($0 + 1).first }.flatMap(Int.init) : nil
+    }
+    /// "-wallpaper 3" keeps the fourth one on the first tab. Without it they go by the clock, and a test sees another one each time.
+    static func wallpaperTime(_ date: Date) -> Date {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard isOn, let place = arguments.firstIndex(of: "-wallpaper").flatMap({ arguments.dropFirst($0 + 1).first }).flatMap(Double.init) else { return date }
+        return Date(timeIntervalSinceReferenceDate: place * Wallpaper.stay)
     }
     /// The pack arrives while a page is open.
     static var opensPackLater: Bool { isOn && has("-later") }
