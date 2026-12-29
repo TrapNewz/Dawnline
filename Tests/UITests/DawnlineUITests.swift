@@ -2803,13 +2803,11 @@ final class DawnlineUITests: XCTestCase {
             XCTAssertTrue(undo.waitForExistence(timeout: 5), name)
             Thread.sleep(forTimeInterval: 1.5)
             shot("LT5 \(name)")
-            if !undo.isHittable || !app.buttons["Close"].isHittable {
-                problems.append("\(name): Undo \(undo.isHittable), Close \(app.buttons["Close"].isHittable)")
-                let tree = XCTAttachment(string: app.debugDescription)
-                tree.name = "LT5 \(name), all of it"
-                tree.lifetime = .keepAlways
-                add(tree)
-            }
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.name = "LT5 \(name), all of it"
+            tree.lifetime = .keepAlways
+            add(tree)
+            if !undo.isHittable || !app.buttons["Close"].isHittable { problems.append("\(name): Undo \(undo.isHittable), Close \(app.buttons["Close"].isHittable)") }
             // For iOS a picture with a name lies over the buttons, and VoiceOver finds that instead of them.
             let pictures = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Wallpapers/'")).count
             if pictures > 0 { problems.append("\(name): \(pictures) wallpaper pictures can be read out") }

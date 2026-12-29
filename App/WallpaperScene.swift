@@ -44,17 +44,25 @@ struct WallpaperScene: View {
             case .planet:
                 picture("planet-sky")
                 paint { $0.planet() }
-                Image(decorative: "Wallpapers/planet-land").resizable().frame(width: 440, height: 507).offset(y: 449)
+                PlanetLand()
                 paint { $0.light(91, 470, 10, .red, 0.6 * max(0, $0.wave(2))) }
             }
         }
     }
 
-    /// Only decoration. A picture with a name would lie over the buttons for iOS, and VoiceOver could not find them.
+    /// Only decoration, so it has no name that could be read out. It has to begin at the top, see `PlanetLand`.
     private func picture(_ name: String) -> some View { Image(decorative: "Wallpapers/\(name)").resizable().frame(width: Self.size.width, height: Self.size.height) }
 
     private func paint(_ draw: @escaping @MainActor (WallpaperPainter) -> Void) -> some View {
         Canvas { context, _ in draw(WallpaperPainter(context: context, seconds: seconds)) }.frame(width: Self.size.width, height: Self.size.height)
+    }
+}
+
+/// The land in front of the planet. Painted, not placed as a picture: iOS sorts what is on the screen by where it begins, so a picture that begins in the middle would lie over the buttons for it, although it is behind them. It depends on nothing, so it is painted once.
+private struct PlanetLand: View {
+    var body: some View {
+        Canvas { context, _ in context.draw(context.resolve(Image("Wallpapers/planet-land")), in: CGRect(x: 0, y: 449, width: 440, height: 507)) }
+            .frame(width: WallpaperScene.size.width, height: WallpaperScene.size.height)
     }
 }
 
